@@ -52,6 +52,7 @@ on:
       - "src/pages/dtf-shirts.astro"
       - "tests/dtf-transfers-rn3a.test.mjs"
       - "tests/rn-print-shop-workflows.test.mjs"
+      - "tests/rn-original-print-shop-preservation.test.mjs"
 
 permissions:
   contents: read
@@ -97,6 +98,8 @@ jobs:
         run: node --test tests/rn-storefront-experience.test.mjs tests/brand-voice-rn-v1.test.mjs
       - name: Recovered DTF transfer and Gang Sheet quote-first workflow contracts
         run: node --test tests/rn-print-shop-workflows.test.mjs tests/dtf-transfers-rn3a.test.mjs
+      - name: Original production print-shop preservation contracts
+        run: node --test tests/rn-original-print-shop-preservation.test.mjs
       - name: Astro production build (no deployment)
         run: npm run build
       - name: Install disposable workerd/Miniflare test runtime (no lockfile changes)
