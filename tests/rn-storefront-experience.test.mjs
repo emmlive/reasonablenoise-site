@@ -91,7 +91,7 @@ test("display price guide matches authoritative catalog seeds, not customer-supp
 
 test("light homepage retains SEO, existing quote and ordering flows", () => {
   assert.match(home, /bg-\[#F9FAF8\]/);
-  assert.match(home, /href="\/shop"/);
+  assert.match(home, /href="\/shop\/"/);
   assert.match(home, /href="\/upload-design"/);
   assert.match(home, /href="\/contact\?topic=dtf"/);
   assert.match(home, /<QuickQuote \/>/);
