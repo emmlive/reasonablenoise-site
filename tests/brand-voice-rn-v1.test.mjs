@@ -80,8 +80,8 @@ test("light storefront avoids cramped desktop layout and retains accessible navi
   assert.match(home, /lg:grid-cols-2 lg:gap-14/);
   assert.match(home, /sm:text-5xl lg:text-6xl xl:text-7xl/);
   assert.match(home, /aria-label="Main navigation"/);
-  assert.match(home, /flex flex-col flex-wrap gap-3 sm:flex-row/);
-  assert.match(home, /href="\/shop"/);
+  assert.match(home, /flex flex-col flex-wrap gap-4 sm:flex-row/);
+  assert.match(home, /href="\/shop\/"/);
   assert.match(home, /bg-\[#F9FAF8\]/);
   assert.match(chat, /lg:inline/);
   assert.match(chat, /lg:bottom-5 lg:right-5/);
