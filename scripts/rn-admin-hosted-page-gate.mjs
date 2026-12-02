@@ -18,7 +18,16 @@ export function validateAdminPageProbe(env = {}) {
 
 export function classifyAdminPageResponse(response, teamDomain) {
   const denied = classifyDenied(response, teamDomain);
-  if (denied.edge_access_proven) return { status: "EDGE_ACCESS_REDIRECT_OBSERVED", code: response.status, edge_access_proven: true };
+  // A same-team logout or callback is not proof of an Access login challenge.
+  let loginRedirect = false;
+  if (denied.edge_access_proven) {
+    try {
+      const destination = new URL(response.headers.get("location"));
+      loginRedirect = destination.pathname === "/cdn-cgi/access/login" ||
+        destination.pathname.startsWith("/cdn-cgi/access/login/");
+    } catch (_) { /* Fail closed on malformed redirects. */ }
+  }
+  if (loginRedirect) return { status: "EDGE_ACCESS_REDIRECT_OBSERVED", code: response.status, edge_access_proven: true };
   // Fail-closed HTML middleware responds 503 while the catalog feature is OFF.
   // A generic 503 can also come from an upstream error, so it is not middleware proof.
   if ([401, 403, 503].includes(response.status)) return {
