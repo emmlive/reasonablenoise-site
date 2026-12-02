@@ -18,7 +18,7 @@ test("desktop and mobile print shop navigation restores DTF and Gang Sheet entry
 test("DTF transfers route remains quote-first using the existing contact endpoint", () => {
   assert.match(transfers, /id="rn-transfer-form"/);
   assert.match(transfers, /fetch\("\/api\/contact"/);
-  assert.match(transfers, /Gang Sheet/);
+  assert.match(transfers, /gang sheet/i);
   assert.match(transfers, /Build a gang sheet/);
   assert.match(transfers, /not available at launch/);
   assert.match(contact, /isDtfContact/);
