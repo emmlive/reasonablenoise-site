@@ -4,6 +4,7 @@ import {
   validateAdminPageProbe,
   classifyAdminPageResponse,
   probeAdminPage,
+  isVerifiedAdminPageGate,
 } from "../scripts/rn-admin-hosted-page-gate.mjs";
 
 const cfg = {
@@ -92,4 +93,25 @@ test("network errors are never mistaken for hosted security success",async () =>
   assert.equal(result.status,"NETWORK_ERROR");
   assert.equal(result.edge_access_proven,false);
   assert.equal(result.requests_sent,1);
+});
+
+test("hosted security gate fails closed on unattributed denial and redirects", async () => {
+  for (const status of [401, 403, 503, 200, 204, 404]) {
+    const result = await probeAdminPage(cfg, async () => reply(status));
+    assert.equal(isVerifiedAdminPageGate(result), false, String(status));
+  }
+  for (const location of [
+    "https://attacker.example/cdn-cgi/access/login",
+    "https://another.cloudflareaccess.com/cdn-cgi/access/login",
+    "/cdn-cgi/access/login",
+  ]) {
+    const result = await probeAdminPage(cfg, async () => reply(302, location));
+    assert.equal(isVerifiedAdminPageGate(result), false, location);
+  }
+  const verified = await probeAdminPage(cfg, async () =>
+    reply(302, "https://rn-test.cloudflareaccess.com/cdn-cgi/access/login"));
+  assert.equal(isVerifiedAdminPageGate(verified), true);
+  assert.equal(isVerifiedAdminPageGate({...verified, requests_sent:0}), false);
+  assert.equal(isVerifiedAdminPageGate({...verified, edge_access_proven:false}), false);
+  assert.equal(isVerifiedAdminPageGate({status:"EDGE_ACCESS_REDIRECT_OBSERVED"}), false);
 });
