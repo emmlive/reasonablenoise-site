@@ -43,6 +43,7 @@ function checkoutMode(env) {
       env.RN_HOLIDAY_LIVE_RELEASE_VERIFIED === "true" &&
       env.RN_HOLIDAY_INVENTORY_APPROVED === "true" &&
       env.RN_HOLIDAY_FULFILLMENT_APPROVED === "true" &&
+      env.RN_HOLIDAY_TAX_APPROVED === "true" &&
       env.RN_HOLIDAY_ORDERS_DB &&
       /^whsec_[A-Za-z0-9]+$/.test(String(env.RN_HOLIDAY_WEBHOOK_SECRET || ""))) return "live";
   return "off";
@@ -93,7 +94,10 @@ export async function onRequestPost({ request, env }) {
   params.set("metadata[order_reference]", reference);
   params.set("metadata[fulfillment_status]", "manual_review_only");
   // Only immediate card payments; deferred methods need a separate review.
-  if (mode === "live") params.set("payment_method_types[0]", "card");
+  if (mode === "live") {
+    params.set("payment_method_types[0]", "card");
+    params.set("automatic_tax[enabled]", "true");
+  }
   items.forEach(({ id, size, color, quantity }, i) => {
     const prefix = `line_items[${i}]`;
     params.set(`${prefix}[quantity]`, String(quantity));
