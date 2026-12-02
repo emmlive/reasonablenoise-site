@@ -1,7 +1,7 @@
 name: RN Hosted Print Shop Acceptance — Read Only
 on:
   push:
-    branches: [feature/rn-hosted-store-acceptance-20261202]
+    branches: [main, feature/rn-hosted-store-acceptance-20261202]
   workflow_dispatch:
 permissions:
   contents: read
