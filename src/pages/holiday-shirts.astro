@@ -115,8 +115,38 @@ document.querySelectorAll<HTMLButtonElement>("[data-add]").forEach(button=>butto
  if(existing)existing.quantity++;else cart.push({id,size,color,quantity:1});
  save();render();button.textContent="Added ✓";setTimeout(()=>{button.textContent="Add to bag ＋";},1300);
 }));
-checkout?.addEventListener("click",()=>{
+// The existing no-payment request remains the safe default.
+let holidayLiveCheckoutReady = false;
+fetch("/api/holiday-checkout", { method:"GET",cache:"no-store",credentials:"same-origin" })
+  .then(r => r.ok ? r.json() : null)
+  .then(data => {
+    holidayLiveCheckoutReady = data?.checkoutReady === true;
+    if (holidayLiveCheckoutReady && checkout) {
+      checkout.textContent = "Continue to secure checkout";
+      if (status) status.textContent = "Secure Stripe checkout. Shipping and the final total are shown before payment.";
+    }
+  }).catch(()=>{ /* Email request remains usable if the readiness endpoint is unavailable. */ });
+checkout?.addEventListener("click",async()=>{
  if(!cart.length||!status)return;
+ if (holidayLiveCheckoutReady) {
+   checkout.disabled=true;
+   status.textContent="Opening secure Stripe checkout…";
+   try {
+     const response=await fetch("/api/holiday-checkout",{
+       method:"POST",headers:{"content-type":"application/json"},
+       credentials:"same-origin",body:JSON.stringify({items:cart})
+     });
+     const payload=await response.json();
+     if(!response.ok||typeof payload?.url!=="string"||!payload.url.startsWith("https://checkout.stripe.com/"))
+       throw new Error("Unable to start secure checkout. Your cart has not been charged.");
+     window.location.assign(payload.url);
+     return;
+   } catch {
+     status.textContent="Secure checkout is temporarily unavailable. No payment was taken. You may request these shirts by email.";
+     checkout.textContent="Request these shirts";
+     holidayLiveCheckoutReady=false;
+   } finally { checkout.disabled=false; }
+ }
  const lines=cart.map(item=>productNames[item.id]+ " | Size: "+item.size+" | Color: "+item.color.replaceAll("-"," ")+" | Quantity: "+item.quantity);
  const quantity=cart.reduce((sum,item)=>sum+item.quantity,0);
  const subject="ReasonableNoise holiday shirt request";
