@@ -39,9 +39,7 @@ const products = [
     <article class="product-card">
       <div class={"shirt-stage " + p.className}>
         <div class="stage-badge">Holiday edit</div>
-        <div class="shirt-body" role="img" aria-label={"Illustrative T-shirt preview for " + p.name}>
-          <div class="shirt-print"><img src={"/holiday-art/" + p.id + ".svg"} alt={p.name + " original holiday illustration concept"} loading="lazy" /></div>
-        </div>
+        <img class="rn-product-mockup" src={"/print-designs/" + ({reindeer:"seasons-greetings",bear:"holiday-cheer",owl:"holiday-hoots",gingerbread:"ginger-snap"}[p.id] || p.id) + "/product-mockup.webp"} alt={p.name + " premium shirt mockup"} loading="lazy" width="384" height="512" />
       </div>
       <div class="product-info">
         <p class="eyebrow">Limited seasonal design</p>
@@ -155,7 +153,7 @@ readCart();render();
 .collection-heading>p{max-width:320px;line-height:1.6;color:#677268;font-size:13px}
 .product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 .product-card{background:white;border:1px solid #e9e5d9;border-radius:20px;overflow:hidden;box-shadow:0 8px 25px #1d2f1b0b}
-.shirt-stage{position:relative;display:flex;justify-content:center;align-items:center;height:340px;padding:25px;background:radial-gradient(circle at 50% 40%,#ffffffdd,transparent 70%),#e8e8e3}
+.rn-product-mockup{display:block;width:100%;height:340px;object-fit:contain} .shirt-stage{position:relative;display:flex;justify-content:center;align-items:center;height:340px;padding:25px;background:radial-gradient(circle at 50% 40%,#ffffffdd,transparent 70%),#e8e8e3}
 .shirt-stage.cream{background:radial-gradient(circle,#fffdf7,transparent 70%),#ede5d7}
 .shirt-stage.gray{background:radial-gradient(circle,#fff,transparent 70%),#e0e1df}
 .stage-badge{position:absolute;top:16px;left:15px;background:#fff9ee;color:#a13c36;border:1px solid #ead8ba;border-radius:30px;padding:7px 10px;font-size:10px;font-weight:800}
