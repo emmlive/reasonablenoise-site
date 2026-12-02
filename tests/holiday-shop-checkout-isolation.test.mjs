@@ -89,3 +89,11 @@ test("holiday products are separate from DTF quote-first and sticker fulfillment
   assert.doesNotMatch(source, /metadata\[order_type\].*sticker_order/);
   assert.doesNotMatch(source, /sk_live_/);
 });
+
+test("holiday storefront uses a non-payment shirt request while fulfillment is unverified", () => {
+  assert.match(site, /Request these shirts/);
+  assert.match(site, /mailto:info@reasonablenoise\.com/);
+  assert.match(site, /Please confirm artwork, availability, shipping and final pricing before payment/);
+  assert.doesNotMatch(site, /fetch\("\/api\/holiday-checkout"/);
+  assert.match(site, /No payment is taken/);
+});
