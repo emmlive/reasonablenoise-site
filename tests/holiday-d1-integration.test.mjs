@@ -17,6 +17,7 @@ function fixture() {
   prepare(sql) {
    const statement=sqlite.prepare(sql);
    return {
+    async first(){return statement.get() || null;},
     bind(...params) {return {
      async run(){ const r=statement.run(...params);return {meta:{changes:Number(r.changes)}}; },
      async first(){return statement.get(...params)||null;}
