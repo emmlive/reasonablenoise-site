@@ -115,3 +115,22 @@ test("hosted security gate fails closed on unattributed denial and redirects", a
   assert.equal(isVerifiedAdminPageGate({...verified, edge_access_proven:false}), false);
   assert.equal(isVerifiedAdminPageGate({status:"EDGE_ACCESS_REDIRECT_OBSERVED"}), false);
 });
+
+test("same-team Access non-login redirects fail the admin login gate", async () => {
+  for (const path of [
+    "/cdn-cgi/access/logout",
+    "/cdn-cgi/access/callback",
+    "/cdn-cgi/access/login-impersonator",
+    "/cdn-cgi/access/",
+  ]) {
+    const result = await probeAdminPage(cfg, async () =>
+      reply(302, "https://rn-test.cloudflareaccess.com" + path));
+    assert.equal(result.status, "BLOCKED_UNTRUSTED_REDIRECT", path);
+    assert.equal(isVerifiedAdminPageGate(result), false, path);
+  }
+  for (const path of ["/cdn-cgi/access/login", "/cdn-cgi/access/login/abc"]) {
+    const result = await probeAdminPage(cfg, async () =>
+      reply(302, "https://rn-test.cloudflareaccess.com" + path));
+    assert.equal(isVerifiedAdminPageGate(result), true, path);
+  }
+});
