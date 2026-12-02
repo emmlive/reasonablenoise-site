@@ -34,15 +34,21 @@ await check("Holiday shop and order request are present", async () => {
   assert.equal(r.status,200);
   assert.match(r.text,/Holiday shopping bag/);
   assert.match(r.text,/Request these shirts/);
-  assert.match(r.text,/holiday-art\/reindeer\.svg/);
+  assert.match(r.text,/print-designs\/seasons-greetings\/product-mockup\.webp/);
   assert.doesNotMatch(r.text,/sk_live_[a-zA-Z0-9]+/);
   return "HTTP 200, storefront and non-payment request CTA present";
 });
-await check("Holiday graphic is reachable", async () => {
-  const r=await read("/holiday-art/reindeer.svg");
+await check("Approved premium holiday mockup is reachable", async () => {
+  const r=await read("/print-designs/seasons-greetings/product-mockup.webp");
   assert.equal(r.status,200);
-  assert.match(r.text,/<svg\b/i);
   return "HTTP 200";
+});
+await check("Holiday checkout remains fail-closed until live readiness", async () => {
+  const r=await read("/api/holiday-checkout");
+  assert.equal(r.status,200);
+  const data=JSON.parse(r.text);
+  assert.equal(data.checkoutReady,false);
+  return "HTTP 200, payment checkout not enabled";
 });
 await check("Existing DTF quote page responds", async () => {
   const r=await read("/dtf-shirts/");
