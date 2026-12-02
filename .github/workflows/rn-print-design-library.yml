@@ -1,0 +1,26 @@
+name: RN Print Design Library — Isolated No-Deploy Gate
+on:
+  push:
+    branches: [feature/rn-approved-design-library-20261202]
+  pull_request:
+    paths:
+      - 'src/data/rnPrintDesignLibrary.js'
+      - 'src/pages/admin-orders.astro'
+      - 'tests/rn-print-design-library.test.mjs'
+      - '.github/workflows/rn-print-design-library.yml'
+permissions:
+  contents: read
+jobs:
+  design-library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: node --test tests/rn-print-design-library.test.mjs tests/holiday-shop-checkout-isolation.test.mjs
+      - run: node --test tests/stripe-webhook-isolation.test.mjs tests/dtf-quote-artwork.test.mjs
+      - run: npm run build
