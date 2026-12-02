@@ -67,3 +67,18 @@ test("original homepage now uses light background while preserving legible CTAs"
   assert.match(home, /border-blue-200 bg-\[#EDF5FC\]/);
   assert.match(home, /aria-label="Main navigation"/);
 });
+
+test("mobile print-shop navigation adds routes without replacing original checkout or desktop links", () => {
+  assert.match(home, /aria-label="Mobile print-shop navigation"/);
+  assert.match(home, /overflow-x-auto[^"]*lg:hidden/);
+  assert.match(home, /aria-label="Main navigation"/);
+  assert.match(home, /lg:flex/);
+  const block = home.split('aria-label="Mobile print-shop navigation"')[1].split("</nav>")[0];
+  for (const target of ["/shop/", "/usdot-stickers", "/dtf-shirts", "/dtf-transfers/"]) {
+    assert.ok(block.includes('href="' + target + '"'), "mobile navigation missing " + target);
+  }
+  assert.match(block, /shrink-0/);
+  assert.match(block, /focus-visible:outline-2/);
+  assert.match(home, /href="#quick-quote"/);
+  assert.match(home, /href="\/upload-design"/);
+});
