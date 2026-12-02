@@ -109,6 +109,7 @@ test("live checkout stays OFF without every independent launch condition", async
     RN_HOLIDAY_LIVE_RELEASE_VERIFIED: "true",
     RN_HOLIDAY_INVENTORY_APPROVED: "true",
     RN_HOLIDAY_FULFILLMENT_APPROVED: "true",
+    RN_HOLIDAY_TAX_APPROVED: "true",
     RN_HOLIDAY_WEBHOOK_SECRET: "whsec_mock12345",
     RN_HOLIDAY_ORDERS_DB: { prepare() {} },
   };
@@ -134,6 +135,7 @@ test("live checkout persists exact cart before creating a session", async () => 
       const body=new URLSearchParams(options.body);
       assert.equal(body.get("metadata[order_type]"),"holiday_shirt");
       assert.equal(body.get("payment_method_types[0]"),"card");
+      assert.equal(body.get("automatic_tax[enabled]"),"true");
       assert.equal(body.get("line_items[0][price_data][unit_amount]"),"2400");
       return new Response(JSON.stringify({id:"cs_live_mock12345",url:"https://checkout.stripe.com/c/pay/cs_live_mock12345"}));
     };
@@ -143,6 +145,7 @@ test("live checkout persists exact cart before creating a session", async () => 
       RN_HOLIDAY_LIVE_RELEASE_VERIFIED:"true",
       RN_HOLIDAY_INVENTORY_APPROVED:"true",
       RN_HOLIDAY_FULFILLMENT_APPROVED:"true",
+      RN_HOLIDAY_TAX_APPROVED:"true",
       RN_HOLIDAY_WEBHOOK_SECRET:"whsec_mock12345",
       RN_HOLIDAY_ORDERS_DB:db
     }));
