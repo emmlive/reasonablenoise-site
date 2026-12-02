@@ -30,7 +30,7 @@ const products = [
   <h1>Little moments.<br /><em>Big holiday cheer.</em></h1>
   <p class="hero-sub">Four playful designs made for cozy mornings, family photos and thoughtful gifting.</p>
   <a href="#collection" class="primary-cta">Explore the collection <span aria-hidden="true">↘</span></a>
-  <p class="fineprint">Seasonal shop preview · Product imagery shown as illustrative concepts. Final print artwork and fulfillment details require approval.</p>
+  <p class="fineprint">Seasonal collection · Product imagery is illustrative. We confirm stock, artwork and pricing before accepting payment.</p>
 </section>
 <section class="holiday-content" id="collection">
   <div class="collection-heading"><div><p class="eyebrow">The collection / 2026</p><h2>Choose your holiday favorite</h2></div><p>Thoughtfully playful. Easy to gift. <strong>$24 per tee</strong> before shipping and applicable tax.</p></div>
@@ -65,10 +65,10 @@ const products = [
     <p class="eyebrow">Your picks</p><h2 id="cart-title">Holiday shopping bag</h2>
     <div id="cart-items" class="cart-items" aria-live="polite"><p>Your bag is empty.</p></div>
     <div class="cart-total"><span>Subtotal <small>Excludes shipping and applicable tax</small></span><strong id="cart-subtotal">$0.00</strong></div>
-    <button type="button" id="holiday-checkout" class="primary-cta checkout-button" disabled>Continue to secure checkout</button>
-    <p class="checkout-note" id="checkout-status" role="status">Checkout is currently in a controlled test phase. No live payments are accepted here.</p>
+    <button type="button" id="holiday-checkout" class="primary-cta checkout-button" disabled>Request these shirts</button>
+    <p class="checkout-note" id="checkout-status" role="status">Send your selected shirts to ReasonableNoise for stock and shipping confirmation. No payment is taken at this step.</p>
   </div>
-  <div class="note-panel"><span class="note-star">✳</span><h3>A seasonal little shop, built with care.</h3><p>These are concept mockups, not final production proofs. Before taking customer payments, we'll confirm print-ready artwork, shirt stock, fulfillment and the payment-to-order workflow.</p><a href="/contact">Ask us a question ↗</a></div>
+  <div class="note-panel"><span class="note-star">✳</span><h3>Easy holiday shirt requests.</h3><p>Choose your designs, sizes and colors, then send your bag to our team. We will confirm availability and the final total before asking for payment.</p><a href="/contact">Ask us a question ↗</a></div>
 </section>
 </main>
 <footer class="holiday-footer"><a href="/">ReasonableNoise</a><span>Festive by design. Built for real life.</span><a href="/terms">Terms</a><a href="/privacy">Privacy</a></footer>
@@ -117,15 +117,15 @@ document.querySelectorAll<HTMLButtonElement>("[data-add]").forEach(button=>butto
  if(existing)existing.quantity++;else cart.push({id,size,color,quantity:1});
  save();render();button.textContent="Added ✓";setTimeout(()=>{button.textContent="Add to bag ＋";},1300);
 }));
-checkout?.addEventListener("click",async()=>{
- if(!cart.length||!status)return;checkout.disabled=true;status.textContent="Starting secure checkout…";
- try{
-  const res=await fetch("/api/holiday-checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({items:cart})});
-  const data=await res.json();
-  if(!res.ok)throw new Error(String(data.error||"Checkout is unavailable."));
-  if(typeof data.url!=="string"||!data.url.startsWith("https://checkout.stripe.com/"))throw new Error("Invalid payment destination.");
-  window.location.assign(data.url);
- }catch(error){status.textContent=error instanceof Error?error.message:"Checkout is unavailable.";checkout.disabled=false;}
+checkout?.addEventListener("click",()=>{
+ if(!cart.length||!status)return;
+ const lines=cart.map(item=>productNames[item.id]+ " | Size: "+item.size+" | Color: "+item.color.replaceAll("-"," ")+" | Quantity: "+item.quantity);
+ const quantity=cart.reduce((sum,item)=>sum+item.quantity,0);
+ const subject="ReasonableNoise holiday shirt request";
+ const body=[ "Hello ReasonableNoise,","", "I would like to request these holiday shirts:","", ...lines,"", "Estimated shirt subtotal: $"+(quantity*24).toFixed(2),"Please confirm artwork, availability, shipping and final pricing before payment.","", "Name:","Shipping ZIP code:","Preferred deadline:" ].join("\n");
+ const href="mailto:info@reasonablenoise.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+ status.textContent="Your email app will open with the selected shirts. Please send the message to request your order. No payment is taken.";
+ window.location.href=href;
 });
 readCart();render();
 </script>
