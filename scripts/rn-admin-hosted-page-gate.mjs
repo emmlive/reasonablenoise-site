@@ -30,6 +30,11 @@ export function classifyAdminPageResponse(response, teamDomain) {
   return { status: "BLOCKED_PAGE_NOT_DENIED", code: response.status, edge_access_proven: false };
 }
 
+export function isVerifiedAdminPageGate(result) {
+  return result?.status === "EDGE_ACCESS_REDIRECT_OBSERVED" &&
+    result?.edge_access_proven === true && result?.requests_sent === 1;
+}
+
 export async function probeAdminPage(env, fetcher = fetch) {
   if (!validateAdminPageProbe(env)) return { status: "BLOCKED_TARGET", requests_sent: 0 };
   try {
@@ -57,6 +62,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const result = await probeAdminPage(process.env);
   // Never disclose hostnames, URLs, tokens, response bodies, or credentials.
   process.stdout.write(JSON.stringify(result, null, 2) + "\n");
-  if (result.status !== "EDGE_ACCESS_REDIRECT_OBSERVED" && result.status !== "DENIED_UNATTRIBUTED")
+  if (!isVerifiedAdminPageGate(result))
     process.exitCode = 1;
 }
