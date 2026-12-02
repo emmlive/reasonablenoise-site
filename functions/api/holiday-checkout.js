@@ -49,13 +49,28 @@ function checkoutMode(env) {
   return "off";
 }
 
+async function hasReadyOrderLedger(env) {
+  try {
+    const row = await env.RN_HOLIDAY_ORDERS_DB.prepare(
+      "SELECT order_reference, session_id, cart_json, expected_subtotal_cents, status, event_id FROM holiday_orders LIMIT 1"
+    ).first();
+    return row === null || (row !== null && typeof row === "object");
+  } catch {
+    // A binding without the exact holiday_orders migration must never enable payment.
+    return false;
+  }
+}
+
 export async function onRequestGet({ env }) {
-  return json({ checkoutReady: checkoutMode(env) === "live" });
+  const checkoutReady = checkoutMode(env) === "live" && await hasReadyOrderLedger(env);
+  return json({ checkoutReady });
 }
 
 export async function onRequestPost({ request, env }) {
   const mode = checkoutMode(env);
-  if (mode === "off") return json({ error: "Holiday checkout is not available yet." }, 503);
+  if (mode === "off" || (mode === "live" && !await hasReadyOrderLedger(env))) {
+    return json({ error: "Holiday checkout is not available yet." }, 503);
+  }
   const siteUrl = String(env.SITE_URL || "https://reasonablenoise.com").replace(/\/$/, "");
   let siteOrigin;
   try {
