@@ -13,6 +13,8 @@ on:
       - "docs/rn-final-release-readiness.md"
       - "scripts/rn-catalog-hosted-boundary.mjs"
       - "tests/rn-catalog-hosted-boundary.test.mjs"
+      - "scripts/rn-admin-hosted-page-gate.mjs"
+      - "tests/rn-admin-hosted-page-gate.test.mjs"
       - "scripts/rn-catalog-hosted-preflight.mjs"
       - "tests/test_rn_catalog_migration.py"
       - ".github/workflows/rn-catalog-gate.yml"
@@ -76,6 +78,8 @@ jobs:
         run: node --test tests/rn-catalog-hosted-preflight.test.mjs
       - name: Hosted preview negative-boundary probe contracts (no network)
         run: node --test tests/rn-catalog-hosted-boundary.test.mjs
+      - name: Read-only isolated admin HTML hosted-probe safety contracts (no network)
+        run: node --test tests/rn-admin-hosted-page-gate.test.mjs
       - name: Disposable SQLite migration and audit checks
         run: python3 -m unittest discover -s tests -p "test_rn_catalog_migration.py" -v
       - name: Preview D1 configuration candidate isolation contracts (no Cloudflare connection)
