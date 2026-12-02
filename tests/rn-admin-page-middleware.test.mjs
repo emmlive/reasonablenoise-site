@@ -53,7 +53,7 @@ async function jwt() {
 test("admin page stays inaccessible with flag off, absent D1 or absent Access token", async () => {
   for (const env of [
     environment("false"),
-    environment(undefined),
+    environment("unset"),
     { ...environment(), RN_CATALOG_DB: undefined },
   ]) {
     const run = context(env);
