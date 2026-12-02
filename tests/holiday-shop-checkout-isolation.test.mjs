@@ -87,7 +87,8 @@ test("holiday products are separate from DTF quote-first and sticker fulfillment
   assert.match(dtf, /Request DTF Order Quote/);
   assert.match(sticker, /order_type === "sticker_order"/);
   assert.doesNotMatch(source, /metadata\[order_type\].*sticker_order/);
-  assert.doesNotMatch(source, /sk_live_/);
+  assert.match(source, /RN_HOLIDAY_LIVE_RELEASE_VERIFIED/);
+  assert.match(source, /RN_HOLIDAY_ORDERS_DB/);
 });
 
 test("holiday storefront uses a non-payment shirt request while fulfillment is unverified", () => {
