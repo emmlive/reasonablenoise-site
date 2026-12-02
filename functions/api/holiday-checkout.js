@@ -31,15 +31,30 @@ function validateCart(value) {
   return rows;
 }
 
+
+function checkoutMode(env) {
+  const key = String(env.STRIPE_SECRET_KEY || "");
+  if (env.RN_HOLIDAY_CHECKOUT_ENABLED !== "true") return "off";
+  if (/^sk_test_[A-Za-z0-9]+$/.test(key)) return "test";
+  // Fail closed: enabling live checkout takes independent, deliberate release
+  // attestations AND an order ledger and separate webhook signing secret.
+  if (/^sk_live_[A-Za-z0-9]+$/.test(key) &&
+      env.RN_HOLIDAY_LIVE_CHECKOUT_ENABLED === "true" &&
+      env.RN_HOLIDAY_LIVE_RELEASE_VERIFIED === "true" &&
+      env.RN_HOLIDAY_INVENTORY_APPROVED === "true" &&
+      env.RN_HOLIDAY_FULFILLMENT_APPROVED === "true" &&
+      env.RN_HOLIDAY_ORDERS_DB &&
+      /^whsec_[A-Za-z0-9]+$/.test(String(env.RN_HOLIDAY_WEBHOOK_SECRET || ""))) return "live";
+  return "off";
+}
+
+export async function onRequestGet({ env }) {
+  return json({ checkoutReady: checkoutMode(env) === "live" });
+}
+
 export async function onRequestPost({ request, env }) {
-  // Separate launch gates. This endpoint is deliberately TEST-MODE ONLY until
-  // independently reviewed holiday webhooks and fulfillment are operational.
-  if (env.RN_HOLIDAY_CHECKOUT_ENABLED !== "true") {
-    return json({ error: "Holiday checkout is not available yet." }, 503);
-  }
-  if (!/^sk_test_[A-Za-z0-9]+$/.test(String(env.STRIPE_SECRET_KEY || ""))) {
-    return json({ error: "Holiday test checkout is not configured." }, 503);
-  }
+  const mode = checkoutMode(env);
+  if (mode === "off") return json({ error: "Holiday checkout is not available yet." }, 503);
   const siteUrl = String(env.SITE_URL || "https://reasonablenoise.com").replace(/\/$/, "");
   let siteOrigin;
   try {
@@ -74,9 +89,11 @@ export async function onRequestPost({ request, env }) {
   params.set("shipping_options[0][shipping_rate_data][fixed_amount][currency]", "usd");
   params.set("shipping_options[0][shipping_rate_data][display_name]", "Standard US shipping");
   params.set("metadata[source]", "reasonablenoise");
-  params.set("metadata[order_type]", "holiday_shirt_test");
+  params.set("metadata[order_type]", mode === "live" ? "holiday_shirt" : "holiday_shirt_test");
   params.set("metadata[order_reference]", reference);
   params.set("metadata[fulfillment_status]", "manual_review_only");
+  // Only immediate card payments; deferred methods need a separate review.
+  if (mode === "live") params.set("payment_method_types[0]", "card");
   items.forEach(({ id, size, color, quantity }, i) => {
     const prefix = `line_items[${i}]`;
     params.set(`${prefix}[quantity]`, String(quantity));
@@ -85,6 +102,18 @@ export async function onRequestPost({ request, env }) {
     params.set(`${prefix}[price_data][product_data][name]`, PRODUCTS[id] + " — " + size + " / " + color);
     params.set(`${prefix}[price_data][product_data][description]`, "Seasonal holiday T-shirt; artwork subject to print approval.");
   });
+
+  if (mode === "live") {
+    // Store the exact server-validated cart BEFORE a payment session can exist.
+    // Stripe metadata is a reference, not the order's source of truth.
+    try {
+      await env.RN_HOLIDAY_ORDERS_DB.prepare(
+        "INSERT INTO holiday_orders (order_reference, cart_json, expected_subtotal_cents, status) VALUES (?, ?, ?, 'pending')"
+      ).bind(reference, JSON.stringify(items), items.reduce((n, row) => n + row.quantity * UNIT_CENTS, 0)).run();
+    } catch {
+      return json({ error: "Order storage unavailable. No payment was started." }, 503);
+    }
+  }
 
   let response;
   try {
@@ -105,7 +134,21 @@ export async function onRequestPost({ request, env }) {
   if (!/^https:\/\/checkout\.stripe\.com\//.test(String(session?.url || ""))) {
     return json({ error: "Invalid checkout destination." }, 502);
   }
+  if (mode === "live") {
+    if (typeof session.id !== "string" || !/^cs_live_[A-Za-z0-9]+$/.test(session.id)) {
+      return json({ error: "Checkout session verification failed." }, 502);
+    }
+    try {
+      const saved = await env.RN_HOLIDAY_ORDERS_DB.prepare(
+        "UPDATE holiday_orders SET session_id = ? WHERE order_reference = ? AND status = 'pending' AND session_id IS NULL"
+      ).bind(session.id, reference).run();
+      if (saved.meta?.changes !== 1) throw new Error("order not updated");
+    } catch {
+      // Never hand out a payment URL whose order cannot be reconciled.
+      return json({ error: "Order verification unavailable. No payment link issued." }, 503);
+    }
+  }
   return json({ url: session.url });
 }
 
-export const __holidayTest = { validateCart, PRODUCTS, UNIT_CENTS };
+export const __holidayTest = { validateCart, PRODUCTS, UNIT_CENTS, checkoutMode };
