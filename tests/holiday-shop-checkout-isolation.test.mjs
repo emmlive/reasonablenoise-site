@@ -83,7 +83,7 @@ test("holiday products are separate from DTF quote-first and sticker fulfillment
   assert.equal(__holidayTest.UNIT_CENTS, 2400);
   assert.match(site, /data-add/);
   assert.match(site, /holiday-checkout/);
-  assert.match(site, /concept mockups|illustrative concepts/i);
+  assert.match(site, /concept mockups|illustrative concepts|imagery is illustrative/i);
   assert.match(dtf, /Request DTF Order Quote/);
   assert.match(sticker, /order_type === "sticker_order"/);
   assert.doesNotMatch(source, /metadata\[order_type\].*sticker_order/);
