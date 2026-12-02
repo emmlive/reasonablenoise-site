@@ -121,7 +121,7 @@ test("live checkout stays OFF without every independent launch condition", async
 });
 test("live checkout persists exact cart before creating a session", async () => {
   let inserted, saved, stripeCalled=false;
-  const db={prepare(sql){ return {bind(...params){
+  const db={prepare(sql){ if(sql.startsWith("SELECT")) return {async first(){ return null; }}; return {bind(...params){
     return {async run(){
       if(sql.startsWith("INSERT")){inserted=params;return{meta:{changes:1}};}
       if(sql.startsWith("UPDATE")){saved=params;return{meta:{changes:1}};}
@@ -155,4 +155,25 @@ test("live checkout persists exact cart before creating a session", async () => 
     assert.equal(inserted[2],4800);
     assert.equal(saved[0],"cs_live_mock12345");
   } finally {globalThis.fetch=original;}
+});
+
+test("ready check fails closed if holiday database migration is missing", async () => {
+  const {onRequestGet} = await import("../functions/api/holiday-checkout.js");
+  const base = {
+    RN_HOLIDAY_CHECKOUT_ENABLED:"true",
+    STRIPE_SECRET_KEY:"sk_live_mock12345",
+    RN_HOLIDAY_LIVE_CHECKOUT_ENABLED:"true",
+    RN_HOLIDAY_LIVE_RELEASE_VERIFIED:"true",
+    RN_HOLIDAY_INVENTORY_APPROVED:"true",
+    RN_HOLIDAY_FULFILLMENT_APPROVED:"true",
+    RN_HOLIDAY_TAX_APPROVED:"true",
+    RN_HOLIDAY_WEBHOOK_SECRET:"whsec_mock12345"
+  };
+  const uninitialized={prepare(){return{async first(){throw Error("no such table: holiday_orders");}};}};
+  const missing=await onRequestGet({env:{...base,RN_HOLIDAY_ORDERS_DB:uninitialized}});
+  assert.equal((await missing.json()).checkoutReady,false);
+  const ready=await onRequestGet({env:{...base,RN_HOLIDAY_ORDERS_DB:{prepare(){return{async first(){return null;}};}}}});
+  assert.equal((await ready.json()).checkoutReady,true);
+  const checkoutResponse=await onRequestPost(context(good,{...base,RN_HOLIDAY_ORDERS_DB:uninitialized}));
+  assert.equal(checkoutResponse.status,503);
 });
