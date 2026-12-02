@@ -94,6 +94,61 @@ test("holiday storefront uses a non-payment shirt request while fulfillment is u
   assert.match(site, /Request these shirts/);
   assert.match(site, /mailto:info@reasonablenoise\.com/);
   assert.match(site, /Please confirm artwork, availability, shipping and final pricing before payment/);
-  assert.doesNotMatch(site, /fetch\("\/api\/holiday-checkout"/);
+  assert.match(site, /checkoutReady/);
+  assert.match(site, /fetch\("\/api\/holiday-checkout"/);
   assert.match(site, /No payment is taken/);
+});
+
+test("live checkout stays OFF without every independent launch condition", async () => {
+  const { checkoutMode } = __holidayTest;
+  const base = {
+    RN_HOLIDAY_CHECKOUT_ENABLED: "true",
+    STRIPE_SECRET_KEY: "sk_live_dummy12345",
+    RN_HOLIDAY_LIVE_CHECKOUT_ENABLED: "true",
+    RN_HOLIDAY_LIVE_RELEASE_VERIFIED: "true",
+    RN_HOLIDAY_INVENTORY_APPROVED: "true",
+    RN_HOLIDAY_FULFILLMENT_APPROVED: "true",
+    RN_HOLIDAY_WEBHOOK_SECRET: "whsec_mock12345",
+    RN_HOLIDAY_ORDERS_DB: { prepare() {} },
+  };
+  assert.equal(checkoutMode(base), "live");
+  for(const key of Object.keys(base)) {
+    assert.equal(checkoutMode({ ...base, [key]: null }), "off", "missing "+key+" must fail closed");
+  }
+  assert.equal((await onRequestPost(context(good,{...base,RN_HOLIDAY_ORDERS_DB:null}))).status,503);
+});
+test("live checkout persists exact cart before creating a session", async () => {
+  let inserted, saved, stripeCalled=false;
+  const db={prepare(sql){ return {bind(...params){
+    return {async run(){
+      if(sql.startsWith("INSERT")){inserted=params;return{meta:{changes:1}};}
+      if(sql.startsWith("UPDATE")){saved=params;return{meta:{changes:1}};}
+      throw Error("Unexpected SQL");
+    }};}};}};
+  const original=globalThis.fetch;
+  try {
+    globalThis.fetch=async(url,options)=>{
+      assert.ok(inserted,"order record must exist before Stripe call");
+      stripeCalled=true;
+      const body=new URLSearchParams(options.body);
+      assert.equal(body.get("metadata[order_type]"),"holiday_shirt");
+      assert.equal(body.get("payment_method_types[0]"),"card");
+      assert.equal(body.get("line_items[0][price_data][unit_amount]"),"2400");
+      return new Response(JSON.stringify({id:"cs_live_mock12345",url:"https://checkout.stripe.com/c/pay/cs_live_mock12345"}));
+    };
+    const response=await onRequestPost(context(good,{
+      STRIPE_SECRET_KEY:"sk_live_mock12345",
+      RN_HOLIDAY_LIVE_CHECKOUT_ENABLED:"true",
+      RN_HOLIDAY_LIVE_RELEASE_VERIFIED:"true",
+      RN_HOLIDAY_INVENTORY_APPROVED:"true",
+      RN_HOLIDAY_FULFILLMENT_APPROVED:"true",
+      RN_HOLIDAY_WEBHOOK_SECRET:"whsec_mock12345",
+      RN_HOLIDAY_ORDERS_DB:db
+    }));
+    assert.equal(response.status,200);
+    assert.equal(stripeCalled,true);
+    assert.deepEqual(JSON.parse(inserted[1]),good.items);
+    assert.equal(inserted[2],4800);
+    assert.equal(saved[0],"cs_live_mock12345");
+  } finally {globalThis.fetch=original;}
 });
