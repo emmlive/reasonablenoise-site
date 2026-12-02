@@ -26,6 +26,8 @@ on:
       - "tests/rn-pages-preview-disabled-auth-candidate.test.mjs"
       - "src/pages/admin-catalog.astro"
       - "tests/rn-catalog-admin-screen.test.mjs"
+      - "functions/admin-catalog/_middleware.js"
+      - "tests/rn-admin-page-middleware.test.mjs"
       - "functions/_catalog-checkout-gate.js"
       - "functions/api/create-checkout-session.js"
       - "tests/rn-catalog-checkout-gate.test.mjs"
@@ -86,6 +88,8 @@ jobs:
         run: node --test tests/rn-pages-preview-disabled-auth-candidate.test.mjs
       - name: Catalog admin UI safety contracts
         run: node --test tests/rn-catalog-admin-screen.test.mjs
+      - name: Static admin page JWT gate and fail-closed route tests
+        run: node --test tests/rn-admin-page-middleware.test.mjs
       - name: Opt-in catalog stock and checkout price gate (mock Stripe only)
         run: node --test tests/rn-catalog-checkout-gate.test.mjs
       - name: Signed catalog paid order snapshot end-to-end tests (mock Stripe, R2)
