@@ -49,24 +49,33 @@ function checkoutMode(env) {
   return "off";
 }
 
-async function hasReadyOrderLedger(env) {
+async function inspectOrderLedger(env) {
+  // Only fixed status codes. Never return data rows, SQL errors or credentials.
+  if (!env?.RN_HOLIDAY_ORDERS_DB || typeof env.RN_HOLIDAY_ORDERS_DB.prepare !== "function") {
+    return { ready: false, status: "binding_missing" };
+  }
   try {
     const row = await env.RN_HOLIDAY_ORDERS_DB.prepare(
       "SELECT order_reference, session_id, cart_json, expected_subtotal_cents, status, event_id FROM holiday_orders LIMIT 1"
     ).first();
-    return row === null || (row !== null && typeof row === "object");
+    if (row === null || (row !== null && typeof row === "object")) {
+      return { ready: true, status: "ready" };
+    }
   } catch {
-    // A binding without the exact holiday_orders migration must never enable payment.
-    return false;
+    // A missing table or failed query is not payment-ready.
   }
+  return { ready: false, status: "query_unavailable" };
+}
+async function hasReadyOrderLedger(env) {
+  return (await inspectOrderLedger(env)).ready;
 }
 
 export async function onRequestGet({ env }) {
   // Read-only production binding verification, independent of payment flags.
   // Never return order rows, SQL errors, credentials or customer information.
-  const ordersDbReady = await hasReadyOrderLedger(env);
-  const checkoutReady = ordersDbReady && checkoutMode(env) === "live";
-  return json({ checkoutReady, ordersDbReady });
+  const health = await inspectOrderLedger(env);
+  const checkoutReady = health.ready && checkoutMode(env) === "live";
+  return json({ checkoutReady, ordersDbReady: health.ready, ordersDbStatus: health.status });
 }
 
 export async function onRequestPost({ request, env }) {
