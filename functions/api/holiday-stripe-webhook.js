@@ -47,9 +47,15 @@ function isPaidHoliday(event) {
     /^evt_[A-Za-z0-9]+$/.test(event.id);
 }
 export async function onRequestPost({request,env}) {
-  if (!env.RN_HOLIDAY_ORDERS_DB ||
-      env.RN_HOLIDAY_LIVE_RELEASE_VERIFIED !== "true" ||
-      !env.RN_HOLIDAY_WEBHOOK_SECRET) return json({error:"Holiday webhook unavailable"},503);
+  // Holiday payments cannot be started while this release gate is OFF.
+  // Acknowledge other Stripe checkout sessions without modifying sticker orders
+  // or accumulating retries during isolated webhook registration.
+  if (env.RN_HOLIDAY_LIVE_RELEASE_VERIFIED !== "true") {
+    return json({received:true,disabled:true});
+  }
+  if (!env.RN_HOLIDAY_ORDERS_DB || !env.RN_HOLIDAY_WEBHOOK_SECRET) {
+    return json({error:"Holiday webhook unavailable"},503);
+  }
   const raw = await request.text();
   if (raw.length > 65536) return json({error:"Payload too large"},413);
   if (!(await signed(raw,request.headers.get("stripe-signature"),env.RN_HOLIDAY_WEBHOOK_SECRET)))
@@ -59,6 +65,11 @@ export async function onRequestPost({request,env}) {
   if (!["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event?.type))
     return json({received:true,ignored:true});
   const session = event?.data?.object;
+  // Signed Stripe events for the existing sticker and other stores are not ours.
+  // Return 200 so their own handlers continue without Stripe retry noise.
+  if (session?.metadata?.order_type !== "holiday_shirt") {
+    return json({received:true,ignored:true});
+  }
   if (session?.payment_status !== "paid") return json({received:true,pending:true});
   if (!isPaidHoliday(event)) return json({error:"Unrecognized paid holiday event"},400);
   const ref = session.metadata.order_reference;
