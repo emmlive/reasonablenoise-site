@@ -171,9 +171,32 @@ test("ready check fails closed if holiday database migration is missing", async 
   };
   const uninitialized={prepare(){return{async first(){throw Error("no such table: holiday_orders");}};}};
   const missing=await onRequestGet({env:{...base,RN_HOLIDAY_ORDERS_DB:uninitialized}});
-  assert.equal((await missing.json()).checkoutReady,false);
+  const missingResult=await missing.json();
+  assert.equal(missingResult.checkoutReady,false);
+  assert.equal(missingResult.ordersDbReady,false);
+  assert.deepEqual(Object.keys(missingResult).sort(), ["checkoutReady","ordersDbReady"]);
+
   const ready=await onRequestGet({env:{...base,RN_HOLIDAY_ORDERS_DB:{prepare(){return{async first(){return null;}};}}}});
-  assert.equal((await ready.json()).checkoutReady,true);
+  const readyResult=await ready.json();
+  assert.equal(readyResult.checkoutReady,true);
+  assert.equal(readyResult.ordersDbReady,true);
   const checkoutResponse=await onRequestPost(context(good,{...base,RN_HOLIDAY_ORDERS_DB:uninitialized}));
   assert.equal(checkoutResponse.status,503);
+});
+
+test("bound D1 is checked with live payments disabled; no order data exposed", async () => {
+  const {onRequestGet}=await import("../functions/api/holiday-checkout.js");
+  let calls=0;
+  const binding={prepare(sql){
+    assert.match(sql,/FROM holiday_orders LIMIT 1/);
+    calls++;
+    return {async first(){return {order_reference:"PRIVATE-REFERENCE",customer_email:"private@example.com"};}};
+  }};
+  const res=await onRequestGet({env:{RN_HOLIDAY_ORDERS_DB:binding,RN_HOLIDAY_CHECKOUT_ENABLED:"false"}});
+  assert.equal(res.status,200);
+  assert.equal(res.headers.get("cache-control"),"no-store");
+  assert.equal(calls,1);
+  assert.deepEqual(await res.json(),{checkoutReady:false,ordersDbReady:true});
+  const absent=await onRequestGet({env:{RN_HOLIDAY_CHECKOUT_ENABLED:"false"}});
+  assert.deepEqual(await absent.json(),{checkoutReady:false,ordersDbReady:false});
 });
