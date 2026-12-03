@@ -48,7 +48,9 @@ await check("Holiday checkout remains fail-closed until live readiness", async (
   assert.equal(r.status,200);
   const data=JSON.parse(r.text);
   assert.equal(data.checkoutReady,false);
-  return "HTTP 200, payment checkout not enabled";
+  assert.equal(data.ordersDbReady,true,"Production Pages D1 binding or holiday_orders schema is not reachable");
+  assert.deepEqual(Object.keys(data).sort(),["checkoutReady","ordersDbReady"]);
+  return "HTTP 200, holiday D1 accessible, payments disabled";
 });
 await check("Existing DTF quote page responds", async () => {
   const r=await read("/dtf-shirts/");
