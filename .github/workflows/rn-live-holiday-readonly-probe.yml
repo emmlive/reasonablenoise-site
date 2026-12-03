@@ -20,4 +20,11 @@ jobs:
             const safe={http:r.status,checkoutReady:data.checkoutReady,ordersDbReady:data.ordersDbReady,ordersDbStatus:data.ordersDbStatus,keys:Object.keys(data).sort()};
             console.log("RN_SAFE_LIVE_READINESS "+JSON.stringify(safe));
             if(r.status!==200||data.checkoutReady!==false)process.exitCode=1;
+            const hook=await fetch("https://reasonablenoise.com/api/holiday-stripe-webhook",{
+              method:"POST",headers:{"content-type":"text/plain","user-agent":"RNInertWebhookProbe/1.0"},
+              body:"RN inert-path probe; not a Stripe event"
+            });
+            const outcome=await hook.json().catch(()=>({}));
+            console.log("RN_SAFE_WEBHOOK_DISABLED "+JSON.stringify({http:hook.status,disabled:outcome.disabled===true}));
+            if(hook.status!==200||outcome.disabled!==true)process.exitCode=1;
           '
