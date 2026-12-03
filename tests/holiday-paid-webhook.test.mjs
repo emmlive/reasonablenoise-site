@@ -54,7 +54,8 @@ test("forged source, wrong order type, or test Stripe event cannot settle",async
   ]){
     const event=structuredClone(paid);modify(event);
     const store=db(),env={RN_HOLIDAY_ORDERS_DB:store,RN_HOLIDAY_WEBHOOK_SECRET:secret,RN_HOLIDAY_LIVE_RELEASE_VERIFIED:"true"};
-    assert.equal((await onRequestPost({env,request:signedRequest(event)})).status,400);
+    const result=await onRequestPost({env,request:signedRequest(event)});
+    assert.equal(result.status,event.data.object.metadata.order_type==="sticker_order"?200:400);
     assert.equal(store.writes,0);
   }
 });
@@ -69,4 +70,21 @@ test("no paid record for pending payment",async()=>{
   const store=db(),env={RN_HOLIDAY_ORDERS_DB:store,RN_HOLIDAY_WEBHOOK_SECRET:secret,RN_HOLIDAY_LIVE_RELEASE_VERIFIED:"true"};
   assert.equal((await onRequestPost({env,request:signedRequest(event)})).status,200);
   assert.equal(store.writes,0);
+});
+
+test("disabled webhook is inert during Stripe destination setup", async()=>{
+  const env={RN_HOLIDAY_LIVE_RELEASE_VERIFIED:"false"};
+  const response=await onRequestPost({env,request:new Request("https://reasonablenoise.com/api/holiday-stripe-webhook",{
+    method:"POST",body:"not a Stripe event"
+  })});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{received:true,disabled:true});
+});
+test("signed non-holiday event is acknowledged without querying the holiday ledger", async()=>{
+  const event=structuredClone(paid);event.data.object.metadata.order_type="sticker_order";
+  const env={RN_HOLIDAY_LIVE_RELEASE_VERIFIED:"true",RN_HOLIDAY_WEBHOOK_SECRET:secret,
+    RN_HOLIDAY_ORDERS_DB:{prepare(){throw Error("must not access holiday orders for stickers");}}};
+  const response=await onRequestPost({env,request:signedRequest(event)});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{received:true,ignored:true});
 });
