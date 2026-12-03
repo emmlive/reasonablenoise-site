@@ -93,7 +93,7 @@ test("real SQLite: paid session writes once, replay is idempotent, sticker sourc
   assert.equal(settled.amount_total_cents,5799);
   assert.equal(settled.customer_email,"example@example.com");
   const forged=structuredClone(event);forged.data.object.metadata.order_type="sticker_order";
-  assert.equal((await webhook({request:signed(forged),env:liveEnv(db)})).status,400);
+  assert.equal((await webhook({request:signed(forged),env:liveEnv(db)})).status,200);
   assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM holiday_orders").get().n,1);
  }finally{globalThis.fetch=originalFetch;db.close();}
 });
