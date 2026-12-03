@@ -62,8 +62,11 @@ async function hasReadyOrderLedger(env) {
 }
 
 export async function onRequestGet({ env }) {
-  const checkoutReady = checkoutMode(env) === "live" && await hasReadyOrderLedger(env);
-  return json({ checkoutReady });
+  // Read-only production binding verification, independent of payment flags.
+  // Never return order rows, SQL errors, credentials or customer information.
+  const ordersDbReady = await hasReadyOrderLedger(env);
+  const checkoutReady = ordersDbReady && checkoutMode(env) === "live";
+  return json({ checkoutReady, ordersDbReady });
 }
 
 export async function onRequestPost({ request, env }) {
