@@ -1,0 +1,23 @@
+name: RN Holiday Live API Read-Only Probe (No Deploy)
+on:
+  push:
+    branches: [feature/rn-live-holiday-readonly-probe-20261203]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Public holiday readiness only
+        run: |
+          node --input-type=module -e '
+            const r=await fetch("https://reasonablenoise.com/api/holiday-checkout",{cache:"no-store",headers:{"user-agent":"RNReadOnlyDiagnostic/1.0"}});
+            const data=await r.json();
+            const safe={http:r.status,checkoutReady:data.checkoutReady,ordersDbReady:data.ordersDbReady,ordersDbStatus:data.ordersDbStatus,keys:Object.keys(data).sort()};
+            console.log("RN_SAFE_LIVE_READINESS "+JSON.stringify(safe));
+            if(r.status!==200||data.checkoutReady!==false)process.exitCode=1;
+          '
