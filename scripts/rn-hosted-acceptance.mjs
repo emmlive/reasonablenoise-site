@@ -48,8 +48,10 @@ await check("Holiday checkout remains fail-closed until live readiness", async (
   assert.equal(r.status,200);
   const data=JSON.parse(r.text);
   assert.equal(data.checkoutReady,false);
-  assert.equal(data.ordersDbReady,true,"Production Pages D1 binding or holiday_orders schema is not reachable");
-  assert.deepEqual(Object.keys(data).sort(),["checkoutReady","ordersDbReady"]);
+  assert.ok(["ready","binding_missing","query_unavailable"].includes(data.ordersDbStatus),"Unexpected D1 diagnostic status");
+  assert.equal(data.ordersDbReady,true,"Holiday D1 runtime failure: "+data.ordersDbStatus);
+  assert.equal(data.ordersDbStatus,"ready");
+  assert.deepEqual(Object.keys(data).sort(),["checkoutReady","ordersDbReady","ordersDbStatus"]);
   return "HTTP 200, holiday D1 accessible, payments disabled";
 });
 await check("Existing DTF quote page responds", async () => {

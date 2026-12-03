@@ -174,12 +174,14 @@ test("ready check fails closed if holiday database migration is missing", async 
   const missingResult=await missing.json();
   assert.equal(missingResult.checkoutReady,false);
   assert.equal(missingResult.ordersDbReady,false);
-  assert.deepEqual(Object.keys(missingResult).sort(), ["checkoutReady","ordersDbReady"]);
+  assert.equal(missingResult.ordersDbStatus,"query_unavailable");
+  assert.deepEqual(Object.keys(missingResult).sort(), ["checkoutReady","ordersDbReady","ordersDbStatus"]);
 
   const ready=await onRequestGet({env:{...base,RN_HOLIDAY_ORDERS_DB:{prepare(){return{async first(){return null;}};}}}});
   const readyResult=await ready.json();
   assert.equal(readyResult.checkoutReady,true);
   assert.equal(readyResult.ordersDbReady,true);
+  assert.equal(readyResult.ordersDbStatus,"ready");
   const checkoutResponse=await onRequestPost(context(good,{...base,RN_HOLIDAY_ORDERS_DB:uninitialized}));
   assert.equal(checkoutResponse.status,503);
 });
@@ -196,7 +198,7 @@ test("bound D1 is checked with live payments disabled; no order data exposed", a
   assert.equal(res.status,200);
   assert.equal(res.headers.get("cache-control"),"no-store");
   assert.equal(calls,1);
-  assert.deepEqual(await res.json(),{checkoutReady:false,ordersDbReady:true});
+  assert.deepEqual(await res.json(),{checkoutReady:false,ordersDbReady:true,ordersDbStatus:"ready"});
   const absent=await onRequestGet({env:{RN_HOLIDAY_CHECKOUT_ENABLED:"false"}});
-  assert.deepEqual(await absent.json(),{checkoutReady:false,ordersDbReady:false});
+  assert.deepEqual(await absent.json(),{checkoutReady:false,ordersDbReady:false,ordersDbStatus:"binding_missing"});
 });
