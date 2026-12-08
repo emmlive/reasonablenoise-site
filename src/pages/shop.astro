@@ -1,0 +1,33 @@
+---
+import "../styles/global.css";
+import { RN_PRINT_DESIGNS } from "../data/rnPrintDesignLibrary.js";
+const products = RN_PRINT_DESIGNS.map(p => ({...p, collection:p.category==="Holiday"?"Holiday":p.id==="ambition-rocket"?"Future":"Varsity"}));
+---
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><title>Shop | ReasonableNoise</title><meta name="description" content="Explore ReasonableNoise Holiday, Varsity and Future graphic tees."/><meta name="robots" content="noindex, nofollow"/></head>
+<body><header><a href="/">ReasonableNoise</a><nav><a href="/dtf-shirts/">Custom shirts</a><a href="/usdot-stickers/">USDOT stickers</a><a href="#bag">Bag (<span id="count">0</span>)</a></nav></header>
+<main><h1>Find your next favorite tee.</h1><p>Holiday, Varsity and Future collections. Illustrative mockups; availability and final prices require confirmation.</p>
+<div class="filters" aria-label="Filter collections">{["All","Holiday","Varsity","Future"].map(c=><button type="button" data-filter={c} aria-pressed={c==="All"}>{c}</button>)}</div>
+<div class="products">{products.map(p=><article data-collection={p.collection} data-product={p.id} data-name={p.name}><img src={"/print-designs/"+p.id+"/product-mockup.webp"} alt={p.name+" shirt mockup"} width="384" height="512" loading="lazy"/><div class="details"><small>{p.collection}</small><h2>{p.name}</h2><p>Availability on request</p><label>Size<select data-size>{["S","M","L","XL","2XL"].map(s=><option>{s}</option>)}</select></label><label>Color<select data-color>{[p.shirt,...["White","Cream","Heather gray"].filter(c=>c!==p.shirt)].map(c=><option>{c}</option>)}</select></label><label>Quantity<select data-qty>{Array.from({length:12},(_,i)=><option>{i+1}</option>)}</select></label><button type="button" data-add>Add to bag</button></div></article>)}</div>
+<section id="bag"><h2>Shopping bag</h2><div id="items" aria-live="polite"></div><p id="status" role="status"></p><p>Selection preview only. No payment or order is submitted. Stock and pricing are not confirmed.</p><a href="/contact/">Contact ReasonableNoise</a></section></main>
+<script>
+const cards=Array.from(document.querySelectorAll<HTMLElement>("[data-product]"));
+type Item={id:string;size:string;color:string;qty:number};
+let bag:Item[]=[];
+const key="rn-universal-bag-v1";
+const sizes=["S","M","L","XL","2XL"],colors=["White","Cream","Heather gray"];
+const valid=(x:any)=>x&&cards.some(c=>c.dataset.product===x.id)&&sizes.includes(x.size)&&colors.includes(x.color)&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=12;
+try{const data=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(data)&&data.length<=12&&data.every(valid)&&data.reduce((n,x)=>n+x.qty,0)<=12)bag=data;}catch{}
+function render(){
+ const items=document.getElementById("items")!,count=document.getElementById("count")!;
+ items.replaceChildren();count.textContent=String(bag.reduce((n,x)=>n+x.qty,0));
+ if(!bag.length)items.textContent="Your bag is empty.";
+ bag.forEach((x,i)=>{const row=document.createElement("div"),label=document.createElement("span"),remove=document.createElement("button");label.textContent=cards.find(c=>c.dataset.product===x.id)?.dataset.name+" · "+x.size+" / "+x.color+" · Qty "+x.qty;remove.textContent="Remove";remove.type="button";remove.onclick=()=>{bag.splice(i,1);render()};row.append(label,remove);items.append(row)});
+ try{localStorage.setItem(key,JSON.stringify(bag))}catch{}
+}
+document.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach(b=>b.onclick=()=>{cards.forEach(c=>c.hidden=b.dataset.filter!=="All"&&c.dataset.collection!==b.dataset.filter);document.querySelectorAll("[data-filter]").forEach(f=>f.setAttribute("aria-pressed",String(f===b)))});
+cards.forEach(c=>c.querySelector<HTMLButtonElement>("[data-add]")!.onclick=()=>{const x={id:c.dataset.product!,size:c.querySelector<HTMLSelectElement>("[data-size]")!.value,color:c.querySelector<HTMLSelectElement>("[data-color]")!.value,qty:Number(c.querySelector<HTMLSelectElement>("[data-qty]")!.value)};const status=document.getElementById("status")!;if(!valid(x)||bag.reduce((n,y)=>n+y.qty,0)+x.qty>12){status.textContent="Choose up to 12 shirts per bag.";return}const prior=bag.find(y=>y.id===x.id&&y.size===x.size&&y.color===x.color);if(prior)prior.qty+=x.qty;else bag.push(x);render();status.textContent="Added to bag."});
+render();
+</script>
+<style>
+body{margin:0;background:#fafaf8;color:#202426;font-family:system-ui,sans-serif}header,main{max-width:1200px;margin:auto;padding:24px}header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}nav,.filters{display:flex;flex-wrap:wrap;gap:12px}a{color:#234839}h1{font-size:clamp(2rem,5vw,4rem);letter-spacing:-.04em}button,select{font:inherit;border:1px solid #bbb;border-radius:8px;padding:9px;background:white;color:#202426}button{cursor:pointer}button[aria-pressed=true],[data-add]{background:#234839;color:white}.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px;margin:24px 0}article{background:white;border:1px solid #ddd;border-radius:16px;overflow:hidden}article[hidden]{display:none}article img{width:100%;height:300px;object-fit:contain;background:#f1f1ed}.details{padding:18px}.details h2{font-size:1.2rem}.details label{display:flex;justify-content:space-between;align-items:center;margin:10px 0}[data-add]{width:100%}#bag{padding:24px;background:white;border:1px solid #ddd;border-radius:16px}#items div{display:flex;justify-content:space-between;gap:12px;padding:10px 0}
+</style></body></html>
