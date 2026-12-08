@@ -46,6 +46,30 @@ function isPaidHoliday(event) {
     typeof event?.id === "string" &&
     /^evt_[A-Za-z0-9]+$/.test(event.id);
 }
+// Shipping is retained for manual production/fulfillment review, never exposed via the public status API.
+function fulfillmentDetails(session) {
+  const shipping = session?.collected_information?.shipping_details || session?.shipping_details || {};
+  const address = shipping.address || {};
+  const safe = (value, length=160) => String(value ?? "").slice(0, length).trim();
+  const country = safe(address.country, 2).toUpperCase();
+  const line1 = safe(address.line1, 200);
+  const city = safe(address.city, 100);
+  const state = safe(address.state, 100);
+  const postalCode = safe(address.postal_code, 20);
+  const complete = country === "US" && !!line1 && !!city && !!state && !!postalCode;
+  return {
+    shippingName: safe(shipping.name || session?.customer_details?.name),
+    shippingAddressJson: complete ? JSON.stringify({
+      line1, line2: safe(address.line2, 200), city, state,
+      postal_code: postalCode, country
+    }) : null,
+    customerPhone: safe(session?.customer_details?.phone, 40),
+    amountTaxCents: Number.isSafeInteger(session?.total_details?.amount_tax) ? session.total_details.amount_tax : null,
+    amountShippingCents: Number.isSafeInteger(session?.total_details?.amount_shipping) ? session.total_details.amount_shipping : null,
+    paymentIntentId: /^pi_[A-Za-z0-9]+$/.test(String(session?.payment_intent || "")) ? session.payment_intent : null,
+    fulfillmentStatus: complete ? "manual_review" : "needs_shipping_review"
+  };
+}
 export async function onRequestPost({request,env}) {
   // Holiday payments cannot be started while this release gate is OFF.
   // Acknowledge other Stripe checkout sessions without modifying sticker orders
@@ -80,14 +104,19 @@ export async function onRequestPost({request,env}) {
       return json({error:"Order verification failed"},503);
     if (order.status === "paid") return json({received:true,duplicate:true});
     // D1 conditional UPDATE is atomic; exactly one paid transition wins.
+    const details = fulfillmentDetails(session);
     const written = await db.prepare(
-      "UPDATE holiday_orders SET status = 'paid', paid_at = CURRENT_TIMESTAMP, event_id = ?, amount_total_cents = ?, customer_email = ? WHERE order_reference = ? AND session_id = ? AND expected_subtotal_cents = ? AND status = 'pending'"
-    ).bind(event.id,session.amount_total,String(session.customer_details?.email || session.customer_email || "").slice(0,254),
-      ref,session.id,session.amount_subtotal).run();
+      "UPDATE holiday_orders SET status = 'paid', paid_at = CURRENT_TIMESTAMP, event_id = ?, amount_total_cents = ?, customer_email = ?, customer_phone = ?, shipping_name = ?, shipping_address_json = ?, amount_tax_cents = ?, amount_shipping_cents = ?, payment_intent_id = ?, fulfillment_status = ? WHERE order_reference = ? AND session_id = ? AND expected_subtotal_cents = ? AND status = 'pending'"
+    ).bind(event.id, session.amount_total,
+      String(session.customer_details?.email || session.customer_email || "").slice(0,254),
+      details.customerPhone, details.shippingName, details.shippingAddressJson,
+      details.amountTaxCents, details.amountShippingCents,
+      details.paymentIntentId, details.fulfillmentStatus,
+      ref, session.id, session.amount_subtotal).run();
     if (written.meta?.changes !== 1) return json({error:"Payment transition unavailable"},503);
     return json({received:true});
   } catch {
     return json({error:"Order storage temporarily unavailable"},503);
   }
 }
-export const __holidayWebhookTest={signed,isPaidHoliday};
+export const __holidayWebhookTest={signed,isPaidHoliday,fulfillmentDetails};

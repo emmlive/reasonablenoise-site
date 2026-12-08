@@ -56,7 +56,7 @@ async function inspectOrderLedger(env) {
   }
   try {
     const row = await env.RN_HOLIDAY_ORDERS_DB.prepare(
-      "SELECT order_reference, session_id, cart_json, expected_subtotal_cents, status, event_id FROM holiday_orders LIMIT 1"
+      "SELECT order_reference, session_id, cart_json, expected_subtotal_cents, status, event_id, shipping_address_json, fulfillment_status FROM holiday_orders LIMIT 1"
     ).first();
     if (row === null || (row !== null && typeof row === "object")) {
       return { ready: true, status: "ready" };
