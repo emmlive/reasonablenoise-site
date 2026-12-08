@@ -1,0 +1,24 @@
+name: RN Universal Shop Acceptance
+on:
+  pull_request:
+    paths:
+      - 'src/pages/shop.astro'
+      - 'functions/api/shop-catalog.js'
+      - 'migrations/rn-universal-catalog.sql'
+      - 'tests/rn-shop-catalog.test.mjs'
+      - '.github/workflows/rn-universal-shop.yml'
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/stripe-webhook-isolation.test.mjs tests/dtf-quote-artwork.test.mjs
+      - run: npm run build
