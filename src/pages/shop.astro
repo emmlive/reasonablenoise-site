@@ -67,6 +67,16 @@ fulfillmentOptions.forEach(o=>o.addEventListener("change",renderFulfillment));
 renderFulfillment();
 const draftButton=document.querySelector<HTMLButtonElement>("#save-draft")!,draftControls=document.getElementById("draft-controls")!,draftFeedback=document.getElementById("draft-feedback")!;
 let draftReady=false,quoteReady=false,draftBusy=false,lastDraftKey="";
+const draftStorageKey="rn-shop-draft-request-v1";
+let draftAttempt:{snapshot:string;request_id:string}|null=null;
+try{const saved=JSON.parse(localStorage.getItem(draftStorageKey)||"null");if(typeof saved?.snapshot==="string"&&typeof saved?.request_id==="string")draftAttempt=saved;}catch{}
+function requestFor(snapshot:string){
+ if(draftAttempt?.snapshot!==snapshot){
+  draftAttempt={snapshot,request_id:crypto.randomUUID()};
+  try{localStorage.setItem(draftStorageKey,JSON.stringify(draftAttempt));}catch{}
+ }
+ return draftAttempt.request_id;
+}
 const draftKey=()=>JSON.stringify({items:bag,fulfillment:fulfillmentOptions.find(o=>o.checked)?.value||"pickup"});
 function updateDraftButton(){draftButton.disabled=!draftReady||!quoteReady||draftBusy||!bag.length||lastDraftKey===draftKey();}
 fulfillmentOptions.forEach(o=>o.addEventListener("change",updateDraftButton));
@@ -74,8 +84,8 @@ void fetch("/api/shop-orders",{cache:"no-store"}).then(r=>r.ok?r.json():null).th
 draftButton.onclick=async()=>{
  if(draftButton.disabled)return;
  const snapshot=draftKey();draftBusy=true;updateDraftButton();draftFeedback.textContent="Saving test draft…";
- try{const r=await fetch("/api/shop-orders",{method:"POST",headers:{"content-type":"application/json"},body:snapshot});const d=await r.json();if(!r.ok||d.status!=="draft"||d.payment_enabled!==false)throw Error("Unavailable");lastDraftKey=snapshot;draftFeedback.textContent="Test draft saved: "+d.order_reference+". No payment collected.";}
- catch{draftFeedback.textContent="Unable to confirm draft creation. Check the admin order list before retrying.";}
+ try{const r=await fetch("/api/shop-orders",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...JSON.parse(snapshot),request_id:requestFor(snapshot)})});const d=await r.json();if(!r.ok||d.status!=="draft"||d.payment_enabled!==false)throw Error("Unavailable");lastDraftKey=snapshot;draftFeedback.textContent="Test draft saved: "+d.order_reference+". No payment collected.";}
+ catch{draftFeedback.textContent="Unable to confirm draft creation. Retry the same selection to recover the existing draft.";}
  finally{draftBusy=false;updateDraftButton();}
 };
 let quoteVersion=0;
