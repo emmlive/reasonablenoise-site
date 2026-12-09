@@ -9,6 +9,8 @@ on:
       - 'tests/rn-shop-catalog-persistence.test.mjs'
       - 'functions/api/shop-catalog.js'
       - 'migrations/rn-universal-catalog.sql'
+      - 'migrations/rn-shop-pandauni-v2.sql'
+      - 'public/print-designs/pandauni*/**'
       - 'tests/rn-shop-catalog.test.mjs'
       - '.github/workflows/rn-universal-shop.yml'
 permissions:
