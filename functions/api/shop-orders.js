@@ -2,6 +2,10 @@
 import {onRequestPost as quote} from "./shop-quote.js";
 const headers={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
+export async function onRequestGet({env}){
+ if(env.RN_SHOP_DRAFT_ORDERS_ENABLED!=="true"||!env.RN_SHOP_CATALOG_DB)return json({enabled:false});
+ try{await env.RN_SHOP_CATALOG_DB.prepare("SELECT order_reference FROM rn_shop_orders LIMIT 1").first();return json({enabled:true,payment_enabled:false});}catch{return json({enabled:false});}
+}
 export async function onRequestPost({request,env}){
  if(env.RN_SHOP_DRAFT_ORDERS_ENABLED!=="true"||!env.RN_SHOP_CATALOG_DB)return json({error:"Draft orders unavailable"},503);
  const origin=new URL(request.url).origin;
