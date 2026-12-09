@@ -9,7 +9,7 @@ async function authorized(request,env){
  const b=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(supplied)));
  let mismatch=0;for(let i=0;i<a.length;i++)mismatch|=a[i]^b[i];return mismatch===0;
 }
-function valid(p){return p&&typeof p.id==="string"&&/^[a-z0-9-]{1,80}$/.test(p.id)&&typeof p.name==="string"&&p.name.trim().length>0&&p.name.length<=120&&["Holiday","Varsity","Future","Custom"].includes(p.collection)&&(p.price_cents===null||Number.isInteger(p.price_cents)&&p.price_cents>0&&p.price_cents<=100000)&&["unconfirmed","in_stock","out_of_stock"].includes(p.availability)&&typeof p.visible==="boolean"&&(!p.visible||p.availability!=="in_stock"||p.price_cents!==null);}
+function valid(p){return p&&typeof p.id==="string"&&/^[a-z0-9-]{1,80}$/.test(p.id)&&typeof p.name==="string"&&p.name.trim().length>0&&p.name.length<=120&&["Holiday","Varsity","Future","Custom","PandaUni"].includes(p.collection)&&(p.price_cents===null||Number.isInteger(p.price_cents)&&p.price_cents>0&&p.price_cents<=100000)&&["unconfirmed","in_stock","out_of_stock"].includes(p.availability)&&typeof p.visible==="boolean"&&(!p.visible||p.availability!=="in_stock"||p.price_cents!==null);}
 export async function onRequestGet({request,env}){
  if(!await authorized(request,env))return json({error:"Unauthorized"},401);
  if(env.RN_SHOP_ADMIN_ENABLED!=="true"||!env.RN_SHOP_CATALOG_DB)return json({error:"Unavailable"},503);
