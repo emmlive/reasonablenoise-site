@@ -129,6 +129,7 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
                 <option>Pickup or shipping question</option>
                 <option>DTF T-shirt order quote</option>
                 <option>DTF - I will bring my own shirts</option>
+                <option>Merchandise order inquiry</option>
                 <option>Other</option>
               </select>
             </label>
@@ -219,6 +220,7 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
     </main>
 
     <script>
+      import {REQUEST_KEY,readRequest} from "../utils/shop-order-request.js";
       const form = document.getElementById("contact-form");
       const button = document.getElementById("contact-button");
       const message = document.getElementById("contact-message");
@@ -260,6 +262,7 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
         const contactType = form?.elements.contactType;
         if (!dtfPanel || !contactType) return;
         const dtfSelected = isDtfContact(contactType.value);
+        const merchandiseSelected = contactType.value === "Merchandise order inquiry";
         dtfPanel.classList.toggle("hidden", !dtfSelected);
         if (dtfSelected) renderDtfChallenge();
 
@@ -301,8 +304,20 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
             ? "Send your shirt details and optional artwork for review. We'll confirm pricing before requesting payment."
             : "We’ll receive your message by email and follow up as soon as possible.";
         }
+        if (merchandiseSelected) {
+          if(heroTitle) heroTitle.textContent="Request your selected merchandise";
+          if(heroDescription) heroDescription.textContent="Review your selected products and send an inquiry. No payment is collected.";
+          if(nextStepLink) nextStepLink.href="#contact-form";
+          if(nextStepTitle) nextStepTitle.textContent="Review your request";
+          if(nextStepDescription) nextStepDescription.textContent="Final price and availability are confirmed separately.";
+          if(fastTip) fastTip.textContent="Review the bag details and add any notes within the message limit.";
+          if(headerCta){headerCta.href="#contact-form";headerCta.textContent="Request Order";}
+          if(formTitle) formTitle.textContent="Merchandise order inquiry";
+          if(formIntro) formIntro.textContent="This is an inquiry only, not a confirmed order or payment.";
+        }
+        if(merchandiseSelected)form.elements.message.maxLength=1000;else form.elements.message.removeAttribute("maxlength");
         if (button && !button.disabled && button.textContent !== "Message Sent" && button.textContent !== "Quote Submitted") {
-          button.textContent = dtfSelected ? "Request DTF Quote" : "Send Message";
+          button.textContent = merchandiseSelected ? "Send Order Inquiry" : dtfSelected ? "Request DTF Quote" : "Send Message";
         }
       }
 
@@ -331,7 +346,15 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
         const params = new URLSearchParams(window.location.search);
         const topic = params.get("topic");
 
-        if (topic !== "dtf" || !form) return;
+        if (!form) return;
+        if(topic==="merchandise"){
+          form.elements.contactType.value="Merchandise order inquiry";
+          const selection=readRequest(sessionStorage);
+          if(selection&&!form.elements.message.value)form.elements.message.value=selection;
+          showContactMessage("Review your merchandise inquiry before sending. No payment will be collected.");
+          return;
+        }
+        if (topic !== "dtf") return;
 
         const contactType = form.elements.contactType;
         const messageField = form.elements.message;
@@ -439,11 +462,13 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
             },
           });
 
+          const merchandise = payload.contactType === "Merchandise order inquiry";
+          if(merchandise){try{sessionStorage.removeItem(REQUEST_KEY);}catch{}}
           form.reset();
-          applyContactPrefill();
+          if(!merchandise)applyContactPrefill();
           updateDtfPanel();
           const quoteLabel = data.quoteReference ? `DTF quote ${data.quoteReference} received. ` : "";
-          showContactMessage(quoteLabel + "Message sent. We’ll follow up before any DTF payment.");
+          showContactMessage(merchandise ? "Order inquiry sent. No payment collected; availability and final price are pending confirmation." : quoteLabel + "Message sent. We’ll follow up before any DTF payment.");
           button.textContent = data.quoteReference ? "Quote Submitted" : "Message Sent";
         } catch (error) {
           if (dtfChallengeWidgetId !== null) window.turnstile?.reset?.(dtfChallengeWidgetId);
