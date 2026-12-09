@@ -12,6 +12,8 @@ on:
       - 'tests/rn-shop-quote.test.mjs'
       - 'migrations/rn-universal-catalog.sql'
       - 'migrations/rn-shop-pandauni-v2.sql'
+      - 'migrations/rn-shop-orders.sql'
+      - 'tests/rn-shop-orders.test.mjs'
       - 'public/print-designs/pandauni*/**'
       - 'tests/rn-shop-catalog.test.mjs'
       - '.github/workflows/rn-universal-shop.yml'
@@ -28,5 +30,5 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node --test tests/rn-shop-quote.test.mjs tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/stripe-webhook-isolation.test.mjs tests/dtf-quote-artwork.test.mjs
+      - run: node --test tests/rn-shop-orders.test.mjs tests/rn-shop-quote.test.mjs tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/stripe-webhook-isolation.test.mjs tests/dtf-quote-artwork.test.mjs
       - run: npm run build
