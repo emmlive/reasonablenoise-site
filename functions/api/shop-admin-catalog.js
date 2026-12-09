@@ -1,6 +1,6 @@
 const headers={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers});}
-async function authorized(request,env){
+export async function authorized(request,env){
  const expected=env.RN_SHOP_ADMIN_TOKEN;
  const supplied=request.headers.get("x-rn-shop-admin-token");
  if(typeof expected!=="string"||expected.length<32||!supplied||supplied.length>512)return false;
