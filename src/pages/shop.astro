@@ -15,8 +15,9 @@ type Item={id:string;size:string;color:string;qty:number};
 let bag:Item[]=[];
 const key="rn-universal-bag-v1";
 const sizes=["S","M","L","XL","2XL"],colors=["White","Cream","Heather gray","Black"];
-const valid=(x:any)=>x&&cards.some(c=>c.dataset.product===x.id)&&sizes.includes(x.size)&&colors.includes(x.color)&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=12;
-try{const data=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(data)&&data.length<=12&&data.every(valid)&&data.reduce((n,x)=>n+x.qty,0)<=12)bag=data;}catch{}
+const validShape=(x:any)=>x&&typeof x.id==="string"&&/^[a-z0-9-]{1,80}$/.test(x.id)&&sizes.includes(x.size)&&colors.includes(x.color)&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=12;
+const valid=(x:any)=>validShape(x)&&cards.some(c=>c.dataset.product===x.id&&c.dataset.available==="true"&&Array.from(c.querySelector<HTMLSelectElement>("[data-color]")!.options).some(o=>o.value===x.color));
+try{const data=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(data)&&data.length<=12&&data.every(validShape)&&data.reduce((n,x)=>n+x.qty,0)<=12)bag=data;}catch{}
 function render(){
  const items=document.getElementById("items")!,count=document.getElementById("count")!;
  items.replaceChildren();count.textContent=String(bag.reduce((n,x)=>n+x.qty,0));
@@ -46,7 +47,7 @@ async function loadCatalog(){
  const button=c.querySelector<HTMLButtonElement>("[data-add]")!;button.disabled=p.availability!=="in_stock";button.textContent=button.disabled?"Unavailable":"Add to bag";
  const color=c.querySelector<HTMLSelectElement>("[data-color]")!;color.replaceChildren(...(p.collection==="PandaUni"?["White","Black"]:["White","Cream","Heather gray"]).map(v=>new Option(v,v))); c.dataset.available=String(!button.disabled);next.push(c);
  }
- cards=next;grid.replaceChildren(...cards);bag=bag.filter(x=>valid(x)&&cards.some(c=>c.dataset.product===x.id&&c.dataset.available==="true"));
+ cards=next;grid.replaceChildren(...cards);bag=bag.filter(valid);
  const selected=document.querySelector<HTMLElement>('[data-filter][aria-pressed="true"]')?.dataset.filter||"All";
  cards.forEach(c=>c.hidden=selected!=="All"&&c.dataset.collection!==selected);
  grid.hidden=false;status.textContent=cards.length?"":"No published products yet.";bindCards();render();
