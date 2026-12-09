@@ -5,16 +5,16 @@ const products = RN_PRINT_DESIGNS.map(p => ({...p, collection:p.category==="Holi
 ---
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><title>Shop | ReasonableNoise</title><meta name="description" content="Explore ReasonableNoise Holiday, Varsity and Future graphic tees."/><meta name="robots" content="noindex, nofollow"/></head>
 <body><header><a href="/">ReasonableNoise</a><nav><a href="/dtf-shirts/">Custom shirts</a><a href="/usdot-stickers/">USDOT stickers</a><a href="#bag">Bag (<span id="count">0</span>)</a></nav></header>
-<main><h1>Find your next favorite tee.</h1><p>Holiday, Varsity and Future collections. Illustrative mockups; availability and final prices require confirmation.</p>
-<div class="filters" aria-label="Filter collections">{["All","Holiday","Varsity","Future","Custom"].map(c=><button type="button" data-filter={c} aria-pressed={c==="All"}>{c}</button>)}</div>
-<p id="catalog-status" role="status">Loading catalog…</p><div class="products" hidden>{products.map(p=><article data-collection={p.collection} data-product={p.id} data-name={p.name}><img src={"/print-designs/"+p.id+"/product-mockup.webp"} alt={p.name+" shirt mockup"} width="384" height="512" loading="lazy"/><div class="details"><small>{p.collection}</small><h2>{p.name}</h2><p>Availability on request</p><label>Size<select data-size>{["S","M","L","XL","2XL"].map(s=><option>{s}</option>)}</select></label><label>Color<select data-color>{[p.shirt,...["White","Cream","Heather gray"].filter(c=>c!==p.shirt)].map(c=><option>{c}</option>)}</select></label><label>Quantity<select data-qty>{Array.from({length:12},(_,i)=><option>{i+1}</option>)}</select></label><button type="button" data-add>Add to bag</button></div></article>)}</div>
+<main><h1>Find your next favorite tee.</h1><p>Holiday, Varsity, Future and PandaUni collections. Illustrative mockups; availability and final prices require confirmation.</p>
+<div class="filters" aria-label="Filter collections">{["All","Holiday","Varsity","Future","Custom","PandaUni"].map(c=><button type="button" data-filter={c} aria-pressed={c==="All"}>{c}</button>)}</div>
+<p id="catalog-status" role="status">Loading catalog…</p><div class="products" hidden>{products.map(p=><article data-collection={p.collection} data-product={p.id} data-name={p.name}><img src={"/print-designs/"+p.id+"/product-mockup.webp"} alt={p.name+" shirt mockup"} width="384" height="512" loading="lazy"/><div class="details"><small>{p.collection}</small><h2>{p.name}</h2><p>Availability on request</p><label>Size<select data-size>{["S","M","L","XL","2XL"].map(s=><option>{s}</option>)}</select></label><label>Color<select data-color>{[p.shirt,...["White","Cream","Heather gray","Black"].filter(c=>c!==p.shirt)].map(c=><option>{c}</option>)}</select></label><label>Quantity<select data-qty>{Array.from({length:12},(_,i)=><option>{i+1}</option>)}</select></label><button type="button" data-add>Add to bag</button></div></article>)}</div>
 <section id="bag"><h2>Shopping bag</h2><div id="items" aria-live="polite"></div><p id="status" role="status"></p><p>Selection preview only. No payment or order is submitted. Stock and pricing are not confirmed.</p><a href="/contact/">Contact ReasonableNoise</a></section></main>
 <script>
 let cards=Array.from(document.querySelectorAll<HTMLElement>("[data-product]"));
 type Item={id:string;size:string;color:string;qty:number};
 let bag:Item[]=[];
 const key="rn-universal-bag-v1";
-const sizes=["S","M","L","XL","2XL"],colors=["White","Cream","Heather gray"];
+const sizes=["S","M","L","XL","2XL"],colors=["White","Cream","Heather gray","Black"];
 const valid=(x:any)=>x&&cards.some(c=>c.dataset.product===x.id)&&sizes.includes(x.size)&&colors.includes(x.color)&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=12;
 try{const data=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(data)&&data.length<=12&&data.every(valid)&&data.reduce((n,x)=>n+x.qty,0)<=12)bag=data;}catch{}
 function render(){
@@ -36,7 +36,7 @@ async function loadCatalog(){
  if(data.available!==true||!Array.isArray(data.products))throw Error("Unavailable");
  const next:HTMLElement[]=[];
  for(const p of data.products){
- if(!/^[a-z0-9-]{1,80}$/.test(p.id)||!["Holiday","Varsity","Future","Custom"].includes(p.collection)||p.mockup_path!=="/print-designs/"+p.id+"/product-mockup.webp")continue;
+ if(!/^[a-z0-9-]{1,80}$/.test(p.id)||!["Holiday","Varsity","Future","Custom","PandaUni"].includes(p.collection)||p.mockup_path!=="/print-designs/"+p.id+"/product-mockup.webp")continue;
  const c=template.cloneNode(true) as HTMLElement;
  c.dataset.product=p.id;c.dataset.name=p.name;c.dataset.collection=p.collection;
  const img=c.querySelector("img")!;img.src=p.mockup_path;img.alt=p.name+" shirt mockup";
@@ -44,7 +44,7 @@ async function loadCatalog(){
  const price=Number.isInteger(p.price_cents)&&p.price_cents>0?"$"+(p.price_cents/100).toFixed(2):"Price on request";
  c.querySelector(".details p")!.textContent=price+" · "+({in_stock:"In stock",out_of_stock:"Out of stock",unconfirmed:"Availability on request"} as Record<string,string>)[p.availability];
  const button=c.querySelector<HTMLButtonElement>("[data-add]")!;button.disabled=p.availability!=="in_stock";button.textContent=button.disabled?"Unavailable":"Add to bag";
- c.dataset.available=String(!button.disabled);next.push(c);
+ const color=c.querySelector<HTMLSelectElement>("[data-color]")!;color.replaceChildren(...(p.collection==="PandaUni"?["White","Black"]:["White","Cream","Heather gray"]).map(v=>new Option(v,v))); c.dataset.available=String(!button.disabled);next.push(c);
  }
  cards=next;grid.replaceChildren(...cards);bag=bag.filter(x=>valid(x)&&cards.some(c=>c.dataset.product===x.id&&c.dataset.available==="true"));
  const selected=document.querySelector<HTMLElement>('[data-filter][aria-pressed="true"]')?.dataset.filter||"All";
