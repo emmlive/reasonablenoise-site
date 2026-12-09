@@ -3,8 +3,20 @@ import {onRequestPost as quote} from "./shop-quote.js";
 const headers={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
 export async function onRequestGet({env}){
- if(env.RN_SHOP_DRAFT_ORDERS_ENABLED!=="true"||!env.RN_SHOP_CATALOG_DB)return json({enabled:false});
- try{await env.RN_SHOP_CATALOG_DB.prepare("SELECT order_reference FROM rn_shop_orders LIMIT 1").first();return json({enabled:true,payment_enabled:false});}catch{return json({enabled:false});}
+ // Fixed readiness codes only: no environment values, database rows or raw errors.
+ const disabled=(status)=>json({enabled:false,status});
+ if(env.RN_SHOP_DRAFT_ORDERS_ENABLED!=="true")return disabled("flag_disabled");
+ if(!env.RN_SHOP_CATALOG_DB)return disabled("binding_missing");
+ try{
+ const db=env.RN_SHOP_CATALOG_DB;
+ await db.prepare("SELECT 1").first();
+ }catch{return disabled("database_unreachable");}
+ try{
+ const table=await env.RN_SHOP_CATALOG_DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='rn_shop_orders'").first();
+ if(!table)return disabled("order_table_missing");
+ await env.RN_SHOP_CATALOG_DB.prepare("SELECT order_reference,cart_json,subtotal_cents,currency,fulfillment,status,created_at,updated_at FROM rn_shop_orders LIMIT 1").first();
+ return json({enabled:true,payment_enabled:false});
+ }catch{return disabled("order_schema_unavailable");}
 }
 export async function onRequestPost({request,env}){
  if(env.RN_SHOP_DRAFT_ORDERS_ENABLED!=="true"||!env.RN_SHOP_CATALOG_DB)return json({error:"Draft orders unavailable"},503);
