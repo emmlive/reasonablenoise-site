@@ -317,7 +317,8 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
         }
         if(merchandiseSelected)form.elements.message.maxLength=1000;else form.elements.message.removeAttribute("maxlength");
         if (button && !button.disabled && button.textContent !== "Message Sent" && button.textContent !== "Quote Submitted") {
-          button.textContent = merchandiseSelected ? "Send Order Inquiry" : dtfSelected ? "Request DTF Quote" : "Send Message";
+          button.textContent = dtfSelected ? "Request DTF Quote" : "Send Message";
+          if (merchandiseSelected) button.textContent = "Send Order Inquiry";
         }
       }
 
