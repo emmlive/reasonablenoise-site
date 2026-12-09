@@ -1,0 +1,37 @@
+name: RN Universal Shop Acceptance
+on:
+  pull_request:
+    paths:
+      - 'src/pages/shop.astro'
+      - 'src/pages/admin-shop.astro'
+      - 'functions/api/shop-admin-catalog.js'
+      - 'tests/rn-shop-admin-catalog.test.mjs'
+      - 'tests/rn-shop-catalog-persistence.test.mjs'
+      - 'functions/api/shop-catalog.js'
+      - 'functions/api/shop-quote.js'
+      - 'functions/api/shop-orders.js'
+      - 'functions/api/shop-admin-orders.js'
+      - 'tests/rn-shop-draft-integration.test.mjs'
+      - 'tests/rn-shop-quote.test.mjs'
+      - 'migrations/rn-universal-catalog.sql'
+      - 'migrations/rn-shop-pandauni-v2.sql'
+      - 'migrations/rn-shop-orders.sql'
+      - 'tests/rn-shop-orders.test.mjs'
+      - 'public/print-designs/pandauni*/**'
+      - 'tests/rn-shop-catalog.test.mjs'
+      - '.github/workflows/rn-universal-shop.yml'
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/rn-shop-draft-integration.test.mjs tests/rn-shop-orders.test.mjs tests/rn-shop-quote.test.mjs tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/stripe-webhook-isolation.test.mjs tests/dtf-quote-artwork.test.mjs
+      - run: npm run build
