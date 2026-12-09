@@ -12,6 +12,7 @@ const products = RN_PRINT_DESIGNS.map(p => ({...p, collection:p.category==="Holi
 <section id="bag" tabindex="-1"><h2>Shopping bag</h2><div id="items" aria-live="polite"></div><p id="status" role="status"></p><section id="quote-summary" aria-label="Order summary"><h3>Order summary</h3><fieldset id="fulfillment"><legend>Fulfillment preference</legend><label><input type="radio" name="fulfillment" value="pickup" checked/> Local pickup</label><label><input type="radio" name="fulfillment" value="shipping"/> Shipping</label><p id="fulfillment-note" role="status">Pickup details will be confirmed before ordering.</p></fieldset><p id="quote-lines"></p><strong id="quote-total" aria-live="polite">Subtotal: $0.00</strong><p id="quote-status" role="status">Add items to see your subtotal.</p><button type="button" id="request-order" disabled>Request Order</button><p id="request-order-feedback" role="status">No payment collected. Review your inquiry before sending.</p><div id="draft-controls" hidden><button type="button" id="save-draft" disabled>Save test order draft</button><p id="draft-feedback" role="status">Test only. No payment or fulfillment.</p></div></section><p>Selection preview only. Test drafts do not submit a paid order. Stock and pricing require confirmation.</p><a href="/contact/">Contact ReasonableNoise</a></section><dialog id="product-dialog" aria-labelledby="product-title"><div class="dialog-top"><h2 id="product-title"></h2><button type="button" id="close-product">Close ✕</button></div><div id="product-body"></div></dialog><dialog id="remove-dialog" aria-labelledby="remove-title"><h2 id="remove-title">Remove from bag?</h2><p id="remove-message"></p><div class="dialog-actions"><button type="button" id="keep-item">Keep item</button><button type="button" class="remove-item" id="confirm-remove">Remove item</button></div></dialog></main>
 <script>
 import {REQUEST_KEY,requestMessage} from "../utils/shop-order-request.js";
+import {replaceBagLine,variantPreview} from "../utils/shop-variants.js";
 let cards=Array.from(document.querySelectorAll<HTMLElement>("[data-product]"));
 type Item={id:string;size:string;color:string;qty:number};
 let bag:Item[]=[];
@@ -21,13 +22,12 @@ const variants=new Set<string>(JSON.parse(document.querySelector("main")!.datase
 const baseColors:Record<string,string>={"pandauni-chest-logo":"Black","pandauni-classic":"White","pandauni-nature-wave":"Black","legends-senior-year":"Heather gray","spirit-wildcats":"Heather gray","victory-champions":"White","ambition-rocket":"White","seasons-greetings":"Cream","holiday-cheer":"Cream","holiday-hoots":"Heather gray","ginger-snap":"Cream"};
 function variantPath(id:string,color:string){return "/print-designs/"+id+"/mockup-"+color.toLowerCase().replaceAll(" ","-")+".webp";}
 function syncPreview(c:HTMLElement,image:HTMLImageElement,details:HTMLElement,color:string){
- const id=c.dataset.product!,base=baseColors[id],path=variantPath(id,color);
- const exact=variants.has(path);
- image.src=exact?path:"/print-designs/"+id+"/product-mockup.webp";
- image.alt=(c.dataset.name||"Shirt")+" — "+(exact?color:base||"reference")+" garment preview";
+ const id=c.dataset.product!,preview=variantPreview(id,color,baseColors[id],variants);
+ image.src=preview.path;
+ image.alt=(c.dataset.name||"Shirt")+" — "+preview.shownColor+" garment preview";
  let note=details.querySelector<HTMLElement>("[data-color-note]");
  if(!note){note=document.createElement("p");note.dataset.colorNote="";note.setAttribute("role","status");details.querySelector("[data-color]")!.closest("label")!.after(note);}
- note.textContent=exact||base===color?"Preview: "+color:"Selected: "+color+". Showing "+(base||"reference")+" mockup; matching image not available yet.";
+ note.textContent=preview.note;
 }
 const validShape=(x:any)=>x&&typeof x.id==="string"&&/^[a-z0-9-]{1,80}$/.test(x.id)&&sizes.includes(x.size)&&colors.includes(x.color)&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=12;
 const valid=(x:any)=>validShape(x)&&cards.some(c=>c.dataset.product===x.id&&c.dataset.available==="true"&&Array.from(c.querySelector<HTMLSelectElement>("[data-color]")!.options).some(o=>o.value===x.color));
@@ -49,11 +49,18 @@ function openProduct(c:HTMLElement,item?:Item){
  for(const key of ["size","color","qty"] as const){const original=c.querySelector<HTMLSelectElement>("[data-"+key+"]")!,copy=details.querySelector<HTMLSelectElement>("[data-"+key+"]")!;copy.value=item?String(item[key]):original.value;}
  const modalColor=details.querySelector<HTMLSelectElement>("[data-color]")!;
  const cardColor=c.querySelector<HTMLSelectElement>("[data-color]")!;
- const updateColor=()=>{cardColor.value=modalColor.value;syncPreview(c,image,details,modalColor.value);syncPreview(c,c.querySelector("img")!,c.querySelector(".details")!,modalColor.value);};
+ const updateColor=()=>{syncPreview(c,image,details,modalColor.value);if(!item){cardColor.value=modalColor.value;syncPreview(c,c.querySelector("img")!,c.querySelector(".details")!,modalColor.value);}};
  modalColor.addEventListener("change",updateColor);updateColor();
  const add=details.querySelector<HTMLButtonElement>("[data-add]")!;
  const feedback=document.createElement("p");feedback.setAttribute("role","status");details.append(feedback);
- add.onclick=()=>{for(const key of ["size","color","qty"]){c.querySelector<HTMLSelectElement>("[data-"+key+"]")!.value=details.querySelector<HTMLSelectElement>("[data-"+key+"]")!.value;}c.querySelector<HTMLButtonElement>("[data-add]")!.click();feedback.textContent=document.getElementById("status")!.textContent;};
+ if(item){
+  add.textContent="Update bag item";
+  add.onclick=()=>{
+   const index=bag.indexOf(item);
+   const next={id:item.id,size:details.querySelector<HTMLSelectElement>("[data-size]")!.value,color:modalColor.value,qty:Number(details.querySelector<HTMLSelectElement>("[data-qty]")!.value)};
+   try{if(index<0||!valid(next))throw Error("Selection unavailable.");bag=replaceBagLine(bag,index,next);render();document.getElementById("status")!.textContent="Bag item updated.";productDialog.close();document.getElementById("bag")!.focus();}catch(error){feedback.textContent=error instanceof Error?error.message:"Unable to update selection.";}
+  };
+ }else add.onclick=()=>{for(const key of ["size","color","qty"]){c.querySelector<HTMLSelectElement>("[data-"+key+"]")!.value=details.querySelector<HTMLSelectElement>("[data-"+key+"]")!.value;}c.querySelector<HTMLButtonElement>("[data-add]")!.click();feedback.textContent=document.getElementById("status")!.textContent;};
  body.replaceChildren(image,details);productDialog.showModal();
 }
 const fulfillmentKey="rn-universal-fulfillment-v1";
@@ -120,7 +127,7 @@ async function refreshQuote(){
  const data=await response.json();
  if(version!==quoteVersion)return;
  if(!response.ok||!Number.isSafeInteger(data.subtotal_cents)||!Array.isArray(data.items))throw Error("Quote unavailable");
- for(const item of data.items){const line=document.createElement("span");line.textContent=item.name+" · "+item.qty+" × "+usd(item.unit_cents)+" = "+usd(item.line_cents);lines.append(line,document.createElement("br"));}
+ for(const item of data.items){const line=document.createElement("span");line.textContent=item.name+" · "+item.size+" / "+item.color+" · "+item.qty+" × "+usd(item.unit_cents)+" = "+usd(item.line_cents);lines.append(line,document.createElement("br"));}
  quoteReady=true;updateDraftButton();updateRequestButton();total.textContent="Subtotal: "+usd(data.subtotal_cents);note.textContent="Merchandise subtotal only. Tax and delivery not included. No order or payment submitted.";
  }catch{if(version!==quoteVersion)return;total.textContent="Subtotal unavailable";note.textContent="Unable to confirm current prices or availability. Refresh or update your bag.";}
 }
@@ -128,7 +135,7 @@ function render(){
  const items=document.getElementById("items")!,count=document.getElementById("count")!;
  items.replaceChildren();count.textContent=String(bag.reduce((n,x)=>n+x.qty,0));
  if(!bag.length)items.textContent="Your bag is empty.";
- bag.forEach((x,i)=>{const row=document.createElement("div"),label=document.createElement("button"),remove=document.createElement("button");label.textContent=cards.find(c=>c.dataset.product===x.id)?.dataset.name+" · "+x.size+" / "+x.color+" · Qty "+x.qty;label.type="button";label.className="bag-product";label.onclick=()=>{const c=cards.find(c=>c.dataset.product===x.id);if(c)openProduct(c,x)};remove.textContent="Remove";remove.type="button";remove.className="remove-item";remove.setAttribute("aria-label","Remove "+(cards.find(c=>c.dataset.product===x.id)?.dataset.name||"item")+" from bag");remove.onclick=()=>{pendingRemove=x;document.getElementById("remove-message")!.textContent=label.textContent;removeDialog.showModal();document.getElementById("keep-item")!.focus();};row.append(label,remove);items.append(row)});
+ bag.forEach((x,i)=>{const row=document.createElement("div"),label=document.createElement("button"),remove=document.createElement("button");label.textContent=cards.find(c=>c.dataset.product===x.id)?.dataset.name+" · "+x.size+" / "+x.color+" · Qty "+x.qty;label.type="button";label.className="bag-product";label.onclick=()=>{const c=cards.find(c=>c.dataset.product===x.id);if(c)openProduct(c,x)};remove.textContent="Remove";remove.type="button";remove.className="remove-item";remove.setAttribute("aria-label","Remove "+(cards.find(c=>c.dataset.product===x.id)?.dataset.name||"item")+" from bag");remove.onclick=()=>{pendingRemove=x;document.getElementById("remove-message")!.textContent=label.textContent;removeDialog.showModal();document.getElementById("keep-item")!.focus();};const preview=variantPreview(x.id,x.color,baseColors[x.id],variants);const thumb=document.createElement("img");thumb.className="bag-thumb";thumb.src=preview.path;thumb.alt=preview.shownColor+" garment mockup";thumb.width=64;thumb.height=80;const info=document.createElement("section");info.className="bag-item-info";const note=document.createElement("small");note.textContent=preview.note;label.setAttribute("aria-label","Edit "+label.textContent);info.append(label,note);row.append(thumb,info,remove);items.append(row)});
  try{localStorage.setItem(key,JSON.stringify(bag))}catch{}
  void refreshQuote();
 }
@@ -167,7 +174,7 @@ loadCatalog();
 body{margin:0;background:#fafaf8;color:#202426;font-family:system-ui,sans-serif}header,main{max-width:1200px;margin:auto;padding:24px}header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}nav,.filters{display:flex;flex-wrap:wrap;gap:12px}a{color:#234839}h1{font-size:clamp(2rem,5vw,4rem);letter-spacing:-.04em}button,select{font:inherit;border:1px solid #bbb;border-radius:8px;padding:9px;background:white;color:#202426}button{cursor:pointer}button[aria-pressed=true],[data-add]{background:#234839;color:white}.products[hidden]{display:none}button:disabled{opacity:.5;cursor:not-allowed}.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px;margin:24px 0}article{background:white;border:1px solid #ddd;border-radius:16px;overflow:hidden}article[hidden]{display:none}article img{width:100%;height:300px;object-fit:contain;background:#f1f1ed}.details{padding:18px}.details h2{font-size:1.2rem}.details label{display:flex;justify-content:space-between;align-items:center;margin:10px 0}[data-add]{width:100%}#bag{padding:24px;background:white;border:1px solid #ddd;border-radius:16px}#items div{display:flex;justify-content:space-between;gap:12px;padding:10px 0}
 .panda-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;background:#edf0e8;border-radius:20px;overflow:hidden;margin:24px 0}.panda-hero img{display:block;width:100%;height:auto;object-fit:contain}.panda-hero>div{padding:24px}.panda-hero h2{font-size:clamp(1.4rem,3vw,2.4rem);line-height:1.15;margin:12px 0}.panda-hero button{background:#234839;color:white}.panda-hero small{letter-spacing:.12em;color:#234839;font-weight:700}@media(max-width:680px){.panda-hero{grid-template-columns:1fr}}
 :global(#items > div){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #eee}:global(.bag-product){text-align:left;background:transparent;border:0;color:#234839;text-decoration:underline;padding:8px;overflow-wrap:anywhere}:global(.remove-item){background:#fff0ef;color:#a51b24;border:1px solid #ce7a80;border-radius:8px;padding:10px 16px;font-weight:600;white-space:nowrap}:global(.remove-item:hover){background:#a51b24;color:white}article img,article h2{cursor:pointer}article img:focus-visible,article h2:focus-visible{outline:3px solid #234839;outline-offset:-3px}dialog{border:1px solid #ddd;border-radius:18px;padding:24px;color:#202426;background:white;width:min(840px,calc(100% - 32px));max-height:85vh;overflow:auto}dialog::backdrop{background:#0008}.dialog-top,.dialog-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}#remove-dialog{max-width:420px}#product-body{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}:global(#product-body img){width:100%;height:auto;max-height:60vh;object-fit:contain}:global(#product-body .details){padding:12px}:global(#product-body label){display:flex;justify-content:space-between;gap:12px;margin:12px 0}:global(#product-body [data-add]){width:100%;background:#234839;color:white;padding:10px;border-radius:8px}@media(max-width:680px){#product-body{grid-template-columns:1fr}:global(#items > div){flex-wrap:wrap}}
-:global([data-color-note]){font-size:.8rem;color:#52635a;line-height:1.4;margin:4px 0 12px}
+:global(.bag-thumb){width:64px;height:80px;object-fit:contain;border-radius:8px;background:#f1f1ed;flex:none}:global(.bag-item-info){flex:1;min-width:0}:global(.bag-item-info small){display:block;padding:0 8px;color:#52635a;font-size:.8rem}:global([data-color-note]){font-size:.8rem;color:#52635a;line-height:1.4;margin:4px 0 12px}
 #quote-summary{border-top:1px solid #ddd;margin-top:20px;padding-top:16px}#quote-total{display:block;font-size:1.25rem;color:#234839}#quote-status{font-size:.9rem;color:#52635a}
 #fulfillment{border:1px solid #ddd;border-radius:12px;padding:14px;margin:12px 0}#fulfillment legend{font-weight:600}#fulfillment label{display:flex;align-items:center;gap:8px;padding:8px;cursor:pointer}#fulfillment input{accent-color:#234839}#fulfillment-note{font-size:.9rem;color:#52635a;margin:8px}
 </style></body></html>
