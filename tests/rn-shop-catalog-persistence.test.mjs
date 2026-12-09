@@ -24,3 +24,23 @@ test('migration is idempotent and admin changes persist into public catalog',asy
  assert.equal(db.prepare('SELECT count(*) AS n FROM rn_shop_products').get().n,9);
  }finally{db.close();}
 });
+
+test('PandaUni migration preserves all existing product fields and initializes three hidden designs',async()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+ db.exec(migration);
+ db.exec("UPDATE rn_shop_products SET price_cents=2400,availability='in_stock',visible=1,updated_at='2026-12-08 12:00:00' WHERE collection='Holiday'");
+ const before=db.prepare('SELECT * FROM rn_shop_products ORDER BY id').all();
+ const v2=readFileSync(new URL('../migrations/rn-shop-pandauni-v2.sql',import.meta.url),'utf8');
+ db.exec('BEGIN');
+ try{db.exec(v2);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
+ assert.deepEqual(db.prepare("SELECT * FROM rn_shop_products WHERE collection<>'PandaUni' ORDER BY id").all(),before);
+ const panda=db.prepare("SELECT * FROM rn_shop_products WHERE collection='PandaUni' ORDER BY id").all();
+ assert.equal(panda.length,3);
+ assert.ok(panda.every(p=>p.visible===0&&p.availability==='unconfirmed'&&p.price_cents===null));
+ assert.equal(db.prepare('SELECT count(*) AS n FROM rn_shop_products').get().n,11);
+ const env={RN_SHOP_CATALOG_DB:{prepare(sql){return {all:async()=>({results:db.prepare(sql).all()})}}}};
+ db.exec("UPDATE rn_shop_products SET visible=1,price_cents=2400,availability='in_stock' WHERE id='pandauni-classic'");
+ const r=await onRequestGet({env});assert.equal(r.status,200);assert.equal((await r.json()).products.filter(p=>p.collection==='PandaUni').length,1);
+ }finally{db.close();}
+});
