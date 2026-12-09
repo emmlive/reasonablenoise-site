@@ -19,7 +19,7 @@ let bag:Item[]=[];
 const key="rn-universal-bag-v1";
 const sizes=["S","M","L","XL","2XL"],colors=["White","Cream","Heather gray","Black"];
 const variants=new Set<string>(JSON.parse(document.querySelector("main")!.dataset.variantFiles||"[]"));
-const baseColors:Record<string,string>={"pandauni-chest-logo":"Black","pandauni-classic":"White","pandauni-nature-wave":"Black","legends-senior-year":"Heather gray","spirit-wildcats":"Heather gray","victory-champions":"White","ambition-rocket":"White","seasons-greetings":"Cream","holiday-cheer":"Cream","holiday-hoots":"Heather gray","ginger-snap":"Cream"};
+const baseColors:Record<string,string>={"pandauni-chest-logo":"Black","pandauni-classic":"White","pandauni-nature-wave":"Black","legends-senior-year":"Heather gray","spirit-wildcats":"Navy","victory-champions":"Black","ambition-rocket":"White","seasons-greetings":"Red","holiday-cheer":"White","holiday-hoots":"Dark green","ginger-snap":"Black"};
 function variantPath(id:string,color:string){return "/print-designs/"+id+"/mockup-"+color.toLowerCase().replaceAll(" ","-")+".webp";}
 function syncPreview(c:HTMLElement,image:HTMLImageElement,details:HTMLElement,color:string){
  const id=c.dataset.product!,preview=variantPreview(id,color,baseColors[id],variants);
