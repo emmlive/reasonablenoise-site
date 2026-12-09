@@ -8,6 +8,8 @@ on:
       - 'tests/rn-shop-admin-catalog.test.mjs'
       - 'tests/rn-shop-catalog-persistence.test.mjs'
       - 'functions/api/shop-catalog.js'
+      - 'functions/api/shop-quote.js'
+      - 'tests/rn-shop-quote.test.mjs'
       - 'migrations/rn-universal-catalog.sql'
       - 'migrations/rn-shop-pandauni-v2.sql'
       - 'public/print-designs/pandauni*/**'
@@ -26,5 +28,5 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node --test tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/stripe-webhook-isolation.test.mjs tests/dtf-quote-artwork.test.mjs
+      - run: node --test tests/rn-shop-quote.test.mjs tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/stripe-webhook-isolation.test.mjs tests/dtf-quote-artwork.test.mjs
       - run: npm run build
