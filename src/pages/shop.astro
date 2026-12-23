@@ -10,7 +10,7 @@ const products = RN_PRINT_DESIGNS.map(p => ({...p, collection:p.category==="Holi
 <main data-variant-files={JSON.stringify(variantFiles)} data-art-files={JSON.stringify(artFiles)}><h1>Good vibes. Great tees. Zero dial-up.</h1><p>From throwback energy to next-era graphics. Find a tee for every version of you.</p><section class="panda-hero" aria-labelledby="panda-title"><img src="/print-designs/pandauni/hero.webp" alt="PandaUni collection artwork featuring a realistic panda and forest-inspired graphics" width="900" height="300"/><div><small>PANDAUNI COLLECTION</small><h2 id="panda-title">Offline mood. Main-character energy.</h2><p>For the generation that grew up making mixtapes and now makes its own rules.</p><button type="button" id="browse-panda">Explore PandaUni</button></div></section><p>Illustrative mockups; availability and final prices require confirmation.</p>
 <div class="filters" aria-label="Filter collections">{["All","Holiday","Varsity","Future","Custom","PandaUni"].map(c=><button type="button" data-filter={c} aria-pressed={c==="All"}>{c}</button>)}</div>
 <p id="catalog-status" role="status">Loading catalog…</p><div class="products" hidden>{products.map(p=><article data-collection={p.collection} data-product={p.id} data-name={p.name}><div class="preview-frame"><img class="preview-garment" src={"/print-designs/"+p.id+"/product-mockup.webp"} alt={p.name+" shirt mockup"} width="384" height="512" loading="lazy"/></div><div class="details"><small>{p.collection}</small><h2>{p.name}</h2><p>Availability on request</p><label>Size<select data-size>{["S","M","L","XL","2XL"].map(s=><option>{s}</option>)}</select></label><label>Color<select data-color>{[p.shirt,...["White","Cream","Heather gray","Black"].filter(c=>c!==p.shirt)].map(c=><option>{c}</option>)}</select></label><label>Quantity<select data-qty>{Array.from({length:12},(_,i)=><option>{i+1}</option>)}</select></label><button type="button" data-add>Add to bag</button></div></article>)}</div>
-<section id="bag" tabindex="-1"><h2>Shopping bag</h2><div id="items" aria-live="polite"></div><p id="status" role="status"></p><section id="quote-summary" aria-label="Order summary"><h3>Order summary</h3><fieldset id="fulfillment"><legend>Fulfillment preference</legend><label><input type="radio" name="fulfillment" value="pickup" checked/> Local pickup</label><label><input type="radio" name="fulfillment" value="shipping"/> Shipping</label><p id="fulfillment-note" role="status">Pickup details will be confirmed before ordering.</p></fieldset><p id="quote-lines"></p><strong id="quote-total" aria-live="polite">Subtotal: $0.00</strong><p id="quote-status" role="status">Add items to see your subtotal.</p><button type="button" id="request-order" disabled>Request Order</button><p id="request-order-feedback" role="status">No payment collected. Review your inquiry before sending.</p><div id="draft-controls" hidden><button type="button" id="save-draft" disabled>Save test order draft</button><p id="draft-feedback" role="status">Test only. No payment or fulfillment.</p></div></section><p>Selection preview only. Test drafts do not submit a paid order. Stock and pricing require confirmation.</p><a href="/contact/">Contact ReasonableNoise</a></section><dialog id="product-dialog" aria-labelledby="product-title"><div class="dialog-top"><h2 id="product-title"></h2><button type="button" id="close-product">Close ✕</button></div><div id="product-body"></div></dialog><dialog id="remove-dialog" aria-labelledby="remove-title"><h2 id="remove-title">Remove from bag?</h2><p id="remove-message"></p><div class="dialog-actions"><button type="button" id="keep-item">Keep item</button><button type="button" class="remove-item" id="confirm-remove">Remove item</button></div></dialog></main>
+<section id="bag" tabindex="-1"><h2>Shopping bag</h2><div id="items" aria-live="polite"></div><p id="status" role="status"></p><section id="quote-summary" aria-label="Order summary"><h3>Order summary</h3><fieldset id="fulfillment"><legend>Fulfillment preference</legend><label><input type="radio" name="fulfillment" value="pickup" checked/> Local pickup</label><label><input type="radio" name="fulfillment" value="shipping"/> Shipping</label><p id="fulfillment-note" role="status">Pickup details will be confirmed before ordering.</p></fieldset><p id="quote-lines"></p><strong id="quote-total" aria-live="polite">Subtotal: $0.00</strong><p id="quote-status" role="status">Add items to see your subtotal.</p><button type="button" id="request-order" disabled>Request Order</button><p id="request-order-feedback" role="status">No payment collected. Review your inquiry before sending.</p><div id="checkout-controls" hidden><p id="checkout-shipping"></p><button type="button" id="start-checkout" disabled>Test Stripe checkout</button><p id="checkout-feedback" role="status">Sandbox only. No real payment.</p></div><div id="draft-controls" hidden><button type="button" id="save-draft" disabled>Save test order draft</button><p id="draft-feedback" role="status">Test only. No payment or fulfillment.</p></div></section><p>Selection preview only. Test drafts do not submit a paid order. Stock and pricing require confirmation.</p><a href="/contact/">Contact ReasonableNoise</a></section><dialog id="product-dialog" aria-labelledby="product-title"><div class="dialog-top"><h2 id="product-title"></h2><button type="button" id="close-product">Close ✕</button></div><div id="product-body"></div></dialog><dialog id="remove-dialog" aria-labelledby="remove-title"><h2 id="remove-title">Remove from bag?</h2><p id="remove-message"></p><div class="dialog-actions"><button type="button" id="keep-item">Keep item</button><button type="button" class="remove-item" id="confirm-remove">Remove item</button></div></dialog></main>
 <script>
 import {REQUEST_KEY,requestMessage} from "../utils/shop-order-request.js";
 import {replaceBagLine,variantPreview} from "../utils/shop-variants.js";
@@ -108,6 +108,34 @@ draftButton.onclick=async()=>{
  catch{draftFeedback.textContent="Unable to confirm draft creation. Retry the same selection to recover the existing draft.";}
  finally{draftBusy=false;updateDraftButton();}
 };
+const checkoutControls=document.getElementById("checkout-controls")!,checkoutButton=document.querySelector<HTMLButtonElement>("#start-checkout")!,checkoutFeedback=document.getElementById("checkout-feedback")!;
+let checkoutReady=false,checkoutBusy=false;
+const checkoutStorageKey="rn-shop-test-checkout-v1";
+let checkoutAttempt:{snapshot:string;request_id:string}|null=null;
+try{const saved=JSON.parse(localStorage.getItem(checkoutStorageKey)||"null");if(typeof saved?.snapshot==="string"&&typeof saved?.request_id==="string")checkoutAttempt=saved;}catch{}
+function updateCheckout(){
+ checkoutButton.disabled=!checkoutReady||!quoteReady||checkoutBusy||!bag.length;
+ document.getElementById("checkout-shipping")!.textContent=fulfillmentOptions.find(o=>o.checked)?.value==="shipping"?"Standard US shipping: $9.99. Tax at checkout.":"Free local pickup. Tax at checkout.";
+}
+fulfillmentOptions.forEach(o=>o.addEventListener("change",updateCheckout));
+void fetch("/api/shop-checkout",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{
+ checkoutReady=d?.enabled===true&&d?.test_mode===true;checkoutControls.hidden=!checkoutReady;updateCheckout();
+ if(checkoutReady&&new URL(location.href).searchParams.get("checkout")==="returned")checkoutFeedback.textContent="Returned from Stripe test checkout. Payment must be verified by the secure webhook; no fulfillment.";
+}).catch(()=>{});
+checkoutButton.onclick=async()=>{
+ if(checkoutButton.disabled)return;
+ const snapshot=draftKey();checkoutBusy=true;updateCheckout();checkoutFeedback.textContent="Preparing test checkout…";
+ try{
+ if(checkoutAttempt?.snapshot!==snapshot){checkoutAttempt={snapshot,request_id:crypto.randomUUID()};try{localStorage.setItem(checkoutStorageKey,JSON.stringify(checkoutAttempt));}catch{}}
+ const r=await fetch("/api/shop-checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...JSON.parse(snapshot),request_id:checkoutAttempt.request_id})}),d=await r.json();
+ if(!r.ok)throw Error(d.error||"Checkout unavailable");
+ if(snapshot!==draftKey())throw Error("Selection changed; review your bag.");
+ if(d.status!=="pending"){checkoutFeedback.textContent="Test order "+d.reference+" is "+d.status+". No real payment or fulfillment.";return;}
+ const u=new URL(d.url);if(d.test_mode!==true||u.protocol!=="https:"||u.hostname!=="checkout.stripe.com")throw Error("Invalid checkout destination");
+ location.assign(u.href);
+ }catch(e){checkoutFeedback.textContent=e instanceof Error?e.message:"Unable to start checkout. Retry the same selection.";}
+ finally{checkoutBusy=false;updateCheckout();}
+};
 const requestButton=document.querySelector<HTMLButtonElement>("#request-order")!,requestFeedback=document.getElementById("request-order-feedback")!;
 let requestBusy=false;
 function updateRequestButton(){requestButton.disabled=!quoteReady||requestBusy||!bag.length;}
@@ -129,7 +157,7 @@ requestButton.onclick=async()=>{
 let quoteVersion=0;
 const usd=(cents:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100);
 async function refreshQuote(){
- const version=++quoteVersion;quoteReady=false;updateDraftButton();updateRequestButton();
+ const version=++quoteVersion;quoteReady=false;updateDraftButton();updateRequestButton();updateCheckout();
  const total=document.getElementById("quote-total")!,note=document.getElementById("quote-status")!,lines=document.getElementById("quote-lines")!;
  lines.replaceChildren();
  if(!bag.length){total.textContent="Subtotal: $0.00";note.textContent="Add items to see your subtotal.";return;}
@@ -140,7 +168,7 @@ async function refreshQuote(){
  if(version!==quoteVersion)return;
  if(!response.ok||!Number.isSafeInteger(data.subtotal_cents)||!Array.isArray(data.items))throw Error("Quote unavailable");
  for(const item of data.items){const line=document.createElement("span");line.textContent=item.name+" · "+item.size+" / "+item.color+" · "+item.qty+" × "+usd(item.unit_cents)+" = "+usd(item.line_cents);lines.append(line,document.createElement("br"));}
- quoteReady=true;updateDraftButton();updateRequestButton();total.textContent="Subtotal: "+usd(data.subtotal_cents);note.textContent="Merchandise subtotal only. Tax and delivery not included. No order or payment submitted.";
+ quoteReady=true;updateDraftButton();updateRequestButton();updateCheckout();total.textContent="Subtotal: "+usd(data.subtotal_cents);note.textContent="Merchandise subtotal only. Tax and delivery not included. No order or payment submitted.";
  }catch{if(version!==quoteVersion)return;total.textContent="Subtotal unavailable";note.textContent="Unable to confirm current prices or availability. Refresh or update your bag.";}
 }
 function render(){
@@ -194,4 +222,5 @@ body{margin:0;background:#fafaf8;color:#202426;font-family:system-ui,sans-serif}
 #quote-summary{border-top:1px solid #ddd;margin-top:20px;padding-top:16px}#quote-total{display:block;font-size:1.25rem;color:#234839}#quote-status{font-size:.9rem;color:#52635a}
 #fulfillment{border:1px solid #ddd;border-radius:12px;padding:14px;margin:12px 0}#fulfillment legend{font-weight:600}#fulfillment label{display:flex;align-items:center;gap:8px;padding:8px;cursor:pointer}#fulfillment input{accent-color:#234839}#fulfillment-note{font-size:.9rem;color:#52635a;margin:8px}
 </style></body></html>
+
 
