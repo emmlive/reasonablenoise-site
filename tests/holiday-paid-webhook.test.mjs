@@ -12,7 +12,9 @@ const paid={
     amount_subtotal:4800,amount_total:5799,
     client_reference_id:reference,
     metadata:{source:"reasonablenoise",order_type:"holiday_shirt",order_reference:reference},
-    customer_details:{email:"buyer@example.com"}
+    customer_details:{email:"buyer@example.com",phone:"+13125550100"},
+    shipping_details:{name:"Buyer",address:{line1:"9 Main St",city:"Aurora",state:"IL",postal_code:"60505",country:"US"}},
+    total_details:{amount_tax:0,amount_shipping:999}
   }}
 };
 function signedRequest(payload, signature=secret) {
@@ -33,6 +35,11 @@ function db(state={status:"pending"}) {
         };},
         async run(){assert.match(sql,/UPDATE/);writes++; if(state.status!=="pending")return{meta:{changes:0}};
           assert.equal(args[0],"evt_mock12345"); assert.equal(args[1],5799);
+          assert.equal(args[3],"+13125550100");
+          assert.equal(args[4],"Buyer");
+          assert.equal(JSON.parse(args[5]).postal_code,"60505");
+          assert.equal(args[8],null);
+          assert.equal(args[9],"manual_review");
           state.status="paid";return{meta:{changes:1}};}
       };}};
     }
@@ -87,4 +94,18 @@ test("signed non-holiday event is acknowledged without querying the holiday ledg
   const response=await onRequestPost({env,request:signedRequest(event)});
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(),{received:true,ignored:true});
+});
+
+test("shipping address accepts current and legacy Stripe Checkout Session shapes",()=>{
+  const session=structuredClone(paid.data.object);
+  const legacy=__holidayWebhookTest.fulfillmentDetails(session);
+  assert.equal(legacy.fulfillmentStatus,"manual_review");
+  assert.equal(JSON.parse(legacy.shippingAddressJson).country,"US");
+  session.collected_information={shipping_details:{
+    name:"Current API",
+    address:{line1:"30 New St",city:"Naperville",state:"IL",postal_code:"60540",country:"US"}
+  }};
+  const current=__holidayWebhookTest.fulfillmentDetails(session);
+  assert.equal(current.shippingName,"Current API");
+  assert.equal(JSON.parse(current.shippingAddressJson).postal_code,"60540");
 });
