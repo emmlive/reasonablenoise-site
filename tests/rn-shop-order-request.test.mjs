@@ -53,8 +53,8 @@ test('quote and inquiry keep the edited garment color distinct',()=>{
 });
 
 
-import {PRINT_AREA_INCHES,BLANK_SHIRT_PATH} from '../src/utils/shop-variants.js';
-test('full front color preview preserves artwork and fits twelve-inch square; missing art stays honest',()=>{
+import {BLANK_SHIRT_PATH} from '../src/utils/shop-variants.js';
+test('color preview preserves artwork proportions without assigning unverified physical dimensions',()=>{
  const base={"pandauni-chest-logo":"Black","pandauni-classic":"White","pandauni-nature-wave":"Black","legends-senior-year":"Heather gray","spirit-wildcats":"Navy","victory-champions":"Black","ambition-rocket":"White","seasons-greetings":"Red","holiday-cheer":"White","holiday-hoots":"Dark green","ginger-snap":"Black"};
  const art=new Set(Object.keys(base).filter(id=>id!=="pandauni-chest-logo").map(id=>"/print-designs/"+id+"/premium-art-preview.webp"));
  let total=0,matched=0,composite=0,fallback=0;
@@ -62,13 +62,16 @@ test('full front color preview preserves artwork and fits twelve-inch square; mi
   for(const color of id.startsWith('pandauni')?['White','Black']:['White','Cream','Heather gray']){
    total++;const p=variantPreview(id,color,c,new Set(),art);
    if(color===c){matched++;assert.equal(p.path,"/print-designs/"+id+"/product-mockup.webp");}
-   else if(art.has("/print-designs/"+id+"/premium-art-preview.webp")){composite++;assert.equal(p.path,BLANK_SHIRT_PATH);assert.equal(p.artPath,"/print-designs/"+id+"/premium-art-preview.webp");assert.equal(p.shownColor,color);assert.match(p.note,/12 × 12 in/);}
+   else if(art.has("/print-designs/"+id+"/premium-art-preview.webp")){composite++;assert.equal(p.path,BLANK_SHIRT_PATH);assert.equal(p.artPath,"/print-designs/"+id+"/premium-art-preview.webp");assert.equal(p.shownColor,color);assert.match(p.note,/final print dimensions confirmed/);}
    else{fallback++;assert.match(p.note,/matching image not available/);}
+   assert.doesNotMatch(p.note,/\d+\s*[×x]\s*\d+\s*in\b/i);
   }
  }
  assert.deepEqual({total,matched,composite,fallback},{total:30,matched:6,composite:23,fallback:1});
- assert.equal(PRINT_AREA_INCHES,12);
  const shop=readFileSync(new URL('../src/pages/shop.astro',import.meta.url),'utf8');
- assert.match(shop,/\.preview-art\)\{position:absolute;top:24%;left:29%;width:42%;height:42%;object-fit:contain/);
+ assert.match(shop,/\.preview-art\)\{position:absolute;top:24%;left:29%;width:42%;height:auto;max-height:48%;object-fit:contain;object-position:top center/);
  assert.match(shop,/image.style.filter=preview.artPath/);
+ assert.doesNotMatch(shop,/12 × 12|PRINT_AREA_INCHES/);
+ assert.match(shop,/note.textContent=preview.note;/);
 });
+
