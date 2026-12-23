@@ -1,5 +1,4 @@
 // The selected garment color is authoritative; a reference image is not inventory.
-export const PRINT_AREA_INCHES=12;
 export const BLANK_SHIRT_PATH="/print-designs/shared/blank-shirt.webp";
 const GARMENT_FILTERS=Object.freeze({"White":"none","Cream":"sepia(.28) saturate(.68) brightness(.97)","Heather gray":"grayscale(1) brightness(.72) contrast(.87)","Black":"grayscale(1) brightness(.16) contrast(.84)"});
 export function variantPreview(id,color,base,variants,artFiles=new Set()){
@@ -7,7 +6,7 @@ export function variantPreview(id,color,base,variants,artFiles=new Set()){
  const path="/print-designs/"+id+"/mockup-"+color.toLowerCase().replaceAll(" ","-")+".webp";
  const exact=variants.has(path),shownColor=exact?color:base||"reference";
  if(!exact&&base!==color&&artFiles.has(artPath)&&Object.hasOwn(GARMENT_FILTERS,color)){
-  return {path:BLANK_SHIRT_PATH,artPath,garmentFilter:GARMENT_FILTERS[color],shownColor:color,note:"Selected: "+color+". Illustrative color preview; print area up to "+PRINT_AREA_INCHES+" × "+PRINT_AREA_INCHES+" in."};
+  return {path:BLANK_SHIRT_PATH,artPath,garmentFilter:GARMENT_FILTERS[color],shownColor:color,note:"Selected: "+color+". Illustrative color preview; final print dimensions confirmed before printing."};
  }
  return {path:exact?path:"/print-designs/"+id+"/product-mockup.webp",shownColor,note:exact||base===color?"Selected: "+color:"Selected: "+color+". Showing "+shownColor+" mockup; matching image not available yet."};
 }
@@ -19,4 +18,5 @@ export function replaceBagLine(bag,index,next){
  if(match)match.qty+=next.qty;else remaining.splice(Math.min(index,remaining.length),0,{...next});
  return remaining;
 }
+
 
