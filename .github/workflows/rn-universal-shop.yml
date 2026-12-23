@@ -13,6 +13,11 @@ on:
       - 'functions/api/shop-catalog.js'
       - 'functions/api/shop-quote.js'
       - 'functions/api/shop-orders.js'
+      - 'functions/api/shop-checkout.js'
+      - 'functions/api/shop-checkout-webhook.js'
+      - 'functions/api/shop-admin-payments.js'
+      - 'migrations/rn-shop-payments.sql'
+      - 'tests/rn-shop-checkout.test.mjs'
       - 'functions/api/shop-admin-orders.js'
       - 'tests/rn-shop-draft-integration.test.mjs'
       - 'tests/rn-shop-quote.test.mjs'
@@ -36,5 +41,6 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node --test tests/rn-shop-order-request.test.mjs tests/rn-shop-draft-integration.test.mjs tests/rn-shop-orders.test.mjs tests/rn-shop-quote.test.mjs tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/stripe-webhook-isolation.test.mjs tests/dtf-quote-artwork.test.mjs
+      - run: node --test tests/rn-shop-checkout.test.mjs tests/rn-shop-order-request.test.mjs tests/rn-shop-draft-integration.test.mjs tests/rn-shop-orders.test.mjs tests/rn-shop-quote.test.mjs tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/stripe-webhook-isolation.test.mjs tests/dtf-quote-artwork.test.mjs
       - run: npm run build
+
