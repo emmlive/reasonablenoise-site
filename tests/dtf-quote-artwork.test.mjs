@@ -379,3 +379,21 @@ test("Siteverify network failure logs a safe category and fails closed", async (
   assertNoEmailsOrStorage(out);
   assert.deepEqual(out.diagnostics, ["RN_DTF_SITEVERIFY_FETCH_OR_RUNTIME_ERROR"]);
 });
+
+test('completed gang sheet quote uses the existing private upload and email path', async () => {
+  const { buildTransferQuote } = await import('../src/utils/dtf-transfer-quote.js');
+  const quote = buildTransferQuote(new URLSearchParams({ requestType: 'gang-sheet', transferWidth: '22', transferHeight: '36', quantity: '2', fulfillment: 'Shipping' }), 'sheet.png');
+  const out = await runContact({ ...baseFields(), ...quote, artwork: newFile('sheet.png') });
+  assert.equal(out.status, 200);
+  assert.equal(out.bucket.writes.length, 1);
+  assert.match(out.bucket.writes[0].key, /\/sheet\.png$/);
+  assert.equal(out.emails.length, 1);
+  assert.match(out.emails[0].text, /DTF gang sheet quote/);
+  assert.match(out.emails[0].text, /22 x 36 inches/);
+  assert.match(out.emails[0].text, /2 sheets/);
+  assert.ok(!JSON.stringify(out.result).includes('test-only-admin-token'));
+  const blocked = await runContact({ ...baseFields(), ...quote, artwork: newFile('sheet.png') }, { noToken: true });
+  assert.equal(blocked.status, 400);
+  assert.equal(blocked.bucket.writes.length, 0);
+  assert.equal(blocked.emails.length, 0);
+});
