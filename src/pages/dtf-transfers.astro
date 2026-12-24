@@ -58,16 +58,20 @@ const transferSizes = [
     <main class="relative overflow-hidden">
       <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[640px] bg-gradient-to-br from-white to-[#EAF2FE]"></div>
 
-      <header class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
+      <header class="mx-auto flex flex-wrap max-w-7xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
         <a href="/" class="flex items-center gap-3" aria-label="ReasonableNoise Home">
           <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-black p-2 ring-1 ring-white/15"><img src="/assets/rn-logo.png" alt="" class="h-full w-full object-contain" /></div>
           <div><p class="text-sm font-bold">ReasonableNoise</p><p class="text-xs text-slate-500">Custom printing, made simple.</p></div>
         </a>
-        <nav class="hidden items-center gap-7 text-sm text-slate-600 md:flex" aria-label="Primary navigation">
+        <nav aria-label="Primary navigation" class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-3 text-sm text-slate-600 xl:order-none xl:w-auto xl:flex-1 xl:justify-center">
           <a href="/" class="hover:text-blue-700">Home</a>
-          <a href="/usdot-stickers/" class="hover:text-blue-700">USDOT Stickers</a>
-          <a href="/dtf-shirts/" class="hover:text-blue-700">Printed Shirts</a>
-          <a href="/contact/" class="hover:text-blue-700">Contact</a>
+          <a href="/usdot-stickers" class="hover:text-blue-700">USDOT Stickers</a>
+          <a href="/dtf-transfers/" class="hover:text-blue-700 font-semibold" aria-current="page">Gang Sheets &amp; DTF Transfers</a>
+          <a href="/dtf-shirts/" class="hover:text-blue-700">Custom Shirts</a>
+          <a href="/shop/" class="hover:text-blue-700 font-semibold">Shop</a>
+          <a href="/contact" class="hover:text-blue-700">Contact</a>
+          <a href="/faq" class="hover:text-blue-700">FAQ</a>
+          <a href="/upload-design" class="hover:text-blue-700">Upload Design</a>
         </nav>
         <a href="#transfer-quote" class="rounded-full bg-[#175CD3] px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700">Start my quote</a>
       </header>
