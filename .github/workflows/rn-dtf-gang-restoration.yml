@@ -1,0 +1,27 @@
+name: RN DTF Gang Restoration Gate
+on:
+  pull_request:
+    paths:
+      - 'src/pages/dtf-transfers.astro'
+      - 'src/components/TransferShirtIcon.astro'
+      - 'src/pages/index.astro'
+      - 'src/pages/dtf-shirts.astro'
+      - 'src/utils/dtf-transfer-quote.js'
+      - 'tests/rn-dtf-gang-quote.test.mjs'
+      - 'tests/dtf-quote-artwork.test.mjs'
+      - '.github/workflows/rn-dtf-gang-restoration.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/rn-dtf-gang-quote.test.mjs tests/dtf-quote-artwork.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/stripe-webhook-isolation.test.mjs tests/rn-shop-order-request.test.mjs tests/rn-shop-quote.test.mjs tests/rn-shop-orders.test.mjs tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs
+      - run: npm run build
