@@ -36,3 +36,24 @@ test('home and DTF pages expose the dedicated customer route', () => {
   for (const file of ['src/pages/index.astro','src/pages/dtf-shirts.astro']) assert.match(readFileSync(path(file),'utf8'), /href="\/dtf-transfers\/"/);
   assert.ok(existsSync(path('src/pages/dtf-transfers.astro')));
 });
+
+
+test('all customer-facing primary headers provide direct and responsive store navigation', () => {
+  const pages = ['index','usdot-stickers','dtf-transfers','dtf-shirts','shop','contact','faq','upload-design','holiday-shirts'];
+  const routes = ['/', '/usdot-stickers', '/dtf-transfers/', '/dtf-shirts/', '/shop/', '/contact', '/faq', '/upload-design'];
+  for (const page of pages) {
+    const source = readFileSync(path('src/pages/' + page + '.astro'), 'utf8');
+    const header = source.match(/<header\b[\s\S]*?<\/header>/)?.[0];
+    const nav = header?.match(/<nav\b[\s\S]*?<\/nav>/)?.[0];
+    assert.ok(nav, page + ': missing primary navigation');
+    assert.match(nav, /aria-label="Primary navigation"/);
+    for (const route of routes) assert.ok(nav.includes('href="' + route + '"'), page + ': missing ' + route);
+    assert.doesNotMatch(nav.match(/<nav[^>]*>/)[0], /\bhidden\b/, page + ': navigation hidden on small screens');
+    assert.match(nav, /href="\/shop\/"[^>]*>Shop<\/a>/);
+  }
+  const shop = readFileSync(path('src/pages/shop.astro'), 'utf8');
+  assert.match(shop, /href="#bag">Bag \(<span id="count">0<\/span>\)/);
+  const holiday = readFileSync(path('src/pages/holiday-shirts.astro'), 'utf8');
+  assert.match(holiday, /href="#collection">Holiday collection/);
+  assert.match(holiday, /href="#cart" class="cart-link"/);
+});

@@ -20,7 +20,7 @@ const products = [
 <body class="holiday-body">
 <header class="holiday-header">
   <a class="brand" href="/"><img src="/assets/rn-logo.png" alt="" /><span>ReasonableNoise<span class="brand-dot">.</span></span></a>
-  <nav aria-label="Holiday shop navigation"><a href="/">Home</a><a href="#collection">Holiday collection</a><a href="/dtf-shirts">Custom shirt quotes</a></nav>
+  <nav aria-label="Primary navigation"><a href="/">Home</a><a href="/usdot-stickers">USDOT Stickers</a><a href="/dtf-transfers/">Gang Sheets &amp; DTF Transfers</a><a href="/dtf-shirts/">Custom Shirts</a><a href="/shop/" class="rn-shop-nav-link">Shop</a><a href="/contact">Contact</a><a href="/faq">FAQ</a><a href="/upload-design">Upload Design</a><a href="#collection">Holiday collection</a></nav>
   <a href="#cart" class="cart-link">View cart <span id="cart-count" aria-live="polite">0</span></a>
 </header>
 <main>
@@ -160,11 +160,11 @@ readCart();render();
 <style>
 :global(html){scroll-behavior:smooth}
 .holiday-body{margin:0;background:#fcfaf5;color:#1b3024;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.holiday-header{max-width:1300px;margin:auto;padding:18px 30px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.holiday-header{max-width:1300px;margin:auto;padding:18px 30px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:flex;align-items:center;gap:10px;color:#17271b;text-decoration:none;font-size:24px;font-weight:850;letter-spacing:-1.4px}
 .brand img{height:44px;width:44px;object-fit:contain;background:#151515;border-radius:12px}
 .brand-dot{color:#aa252b}
-.holiday-header nav{display:flex;gap:28px}.holiday-header nav a,.cart-link{color:#324e3c;font-size:13px;font-weight:650;text-decoration:none}
+.holiday-header nav{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 18px}.holiday-header nav a,.cart-link{color:#324e3c;font-size:13px;font-weight:650;text-decoration:none}
 .cart-link{padding:11px 18px;border:1px solid #d9d7ca;border-radius:30px;white-space:nowrap}
 .cart-link span{background:#a52a30;color:white;padding:2px 7px;border-radius:99px;margin-left:7px}
 .holiday-hero{text-align:center;min-height:455px;padding:75px 20px 65px;background:radial-gradient(circle at 13% 18%,#e2ead6 0,transparent 25%),radial-gradient(circle at 88% 30%,#f2dfcb 0,transparent 25%),linear-gradient(160deg,#fffaf0,#f8f1e7 58%,#f8f9f1);border-top:1px solid #e7e8da;border-bottom:1px solid #e4dfd3}
@@ -206,5 +206,6 @@ readCart();render();
 .holiday-footer{padding:28px;display:flex;gap:20px;justify-content:center;flex-wrap:wrap;background:#192d20;color:#cbd8c8;font-size:12px}.holiday-footer a{color:white;text-decoration:none}
 @media(max-width:1100px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.holiday-header{padding:15px;flex-wrap:wrap}.holiday-header nav{width:100%;justify-content:center;order:3;gap:15px}.holiday-header nav a{font-size:11px}.brand{font-size:19px}.holiday-hero{padding:58px 17px}.collection-heading{display:block}.holiday-content{padding:50px 15px}.product-grid{grid-template-columns:1fr}.shirt-stage{height:340px}.cart-section{grid-template-columns:1fr;padding:0 15px 55px}.cart-panel,.note-panel{padding:22px}}
+.rn-shop-nav-link{font-weight:700;text-decoration:underline;text-underline-offset:4px}
 </style>
 </body></html>
