@@ -12,11 +12,13 @@ const migration = readFileSync(new URL("../migrations/rn-holiday-orders-isolated
 function fixture() {
  const sqlite = new DatabaseSync(":memory:");
  sqlite.exec(migration);
+ sqlite.exec(readFileSync(new URL("../migrations/rn-shop-collections.sql",import.meta.url),"utf8"));
  return {
   sqlite,
   prepare(sql) {
    const statement=sqlite.prepare(sql);
    return {
+    async all(){return {results:statement.all()};},
     async first(){return statement.get() || null;},
     bind(...params) {return {
      async run(){ const r=statement.run(...params);return {meta:{changes:Number(r.changes)}}; },
@@ -37,6 +39,7 @@ function liveEnv(db) { return {
  RN_HOLIDAY_FULFILLMENT_APPROVED:"true",
  RN_HOLIDAY_TAX_APPROVED:"true",
  RN_HOLIDAY_WEBHOOK_SECRET:"whsec_fixture123",
+ RN_SHOP_CATALOG_DB:db,
  RN_HOLIDAY_ORDERS_DB:db
 };}
 const items=[{id:"reindeer",size:"M",color:"white",quantity:2}];

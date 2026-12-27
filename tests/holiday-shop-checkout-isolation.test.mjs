@@ -7,7 +7,8 @@ const source = readFileSync(new URL("../functions/api/holiday-checkout.js", impo
 const site = readFileSync(new URL("../src/pages/holiday-shirts.astro", import.meta.url), "utf8");
 const sticker = readFileSync(new URL("../functions/api/stripe-webhook.js", import.meta.url), "utf8");
 const dtf = readFileSync(new URL("../src/pages/dtf-shirts.astro", import.meta.url), "utf8");
-const env = { RN_HOLIDAY_CHECKOUT_ENABLED: "true", STRIPE_SECRET_KEY: "sk_test_mock12345", SITE_URL: "https://reasonablenoise.com" };
+const policyDb={prepare(){return {all:async()=>({results:["Holiday","Varsity","Future","Custom","PandaUni"].map(collection=>({collection,mode:"open",starts_on:null,ends_on:null}))})}}};
+const env = { RN_SHOP_CATALOG_DB:policyDb, RN_HOLIDAY_CHECKOUT_ENABLED: "true", STRIPE_SECRET_KEY: "sk_test_mock12345", SITE_URL: "https://reasonablenoise.com" };
 const good = { items: [{ id: "reindeer", size: "M", color: "white", quantity: 2 }] };
 
 function request(body = good, origin = "https://reasonablenoise.com") {
@@ -177,7 +178,7 @@ test("ready check fails closed if holiday database migration is missing", async 
   assert.equal(missingResult.ordersDbStatus,"query_unavailable");
   assert.deepEqual(Object.keys(missingResult).sort(), ["checkoutReady","ordersDbReady","ordersDbStatus"]);
 
-  const ready=await onRequestGet({env:{...base,RN_HOLIDAY_ORDERS_DB:{prepare(){return{async first(){return null;}};}}}});
+  const ready=await onRequestGet({env:{...base,RN_SHOP_CATALOG_DB:policyDb,RN_HOLIDAY_ORDERS_DB:{prepare(){return{async first(){return null;}};}}}});
   const readyResult=await ready.json();
   assert.equal(readyResult.checkoutReady,true);
   assert.equal(readyResult.ordersDbReady,true);

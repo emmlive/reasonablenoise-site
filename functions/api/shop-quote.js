@@ -1,3 +1,4 @@
+import {readCollections} from "../lib/shop-collections.js";
 // Read-only merchandise quote. No payment or order side effects.
 const headers={"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
@@ -13,10 +14,12 @@ export async function onRequestPost({request,env}){
  if(units>12)return json({error:"Maximum 12 shirts"},400);
  if(!env.RN_SHOP_CATALOG_DB)return json({error:"Catalog unavailable"},503);
  try{
+ const collections=await readCollections(env.RN_SHOP_CATALOG_DB);
+ const open=new Set(collections.filter(c=>c.open).map(c=>c.collection));
  const rows=[];let subtotal=0;
  for(const x of items){
  const p=await env.RN_SHOP_CATALOG_DB.prepare("SELECT id,name,collection,price_cents,availability,visible FROM rn_shop_products WHERE id = ?").bind(x.id).first();
- if(!p||p.visible!==1||p.availability!=="in_stock"||!Number.isSafeInteger(p.price_cents)||p.price_cents<1||p.price_cents>100000)return json({error:"Product unavailable",id:x.id},409);
+ if(!p||!open.has(p.collection)||p.visible!==1||p.availability!=="in_stock"||!Number.isSafeInteger(p.price_cents)||p.price_cents<1||p.price_cents>100000)return json({error:"Product unavailable",id:x.id},409);
  const colors=p.collection==="PandaUni"?["White","Black"]:["White","Cream","Heather gray"];
  if(!colors.includes(x.color))return json({error:"Color unavailable",id:x.id},409);
  const line=p.price_cents*x.qty;subtotal+=line;rows.push({id:p.id,name:p.name,size:x.size,color:x.color,qty:x.qty,unit_cents:p.price_cents,line_cents:line});
