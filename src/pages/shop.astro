@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import { RN_PRINT_DESIGNS } from "../data/rnPrintDesignLibrary.js";
 const variantFiles = Object.keys(import.meta.glob("/public/print-designs/*/mockup-*.webp", { eager: false })).map(p=>p.replace(/^\/public/,""));
-const artFiles = ["spirit-wildcats","legends-senior-year","victory-champions","ambition-rocket","seasons-greetings","holiday-cheer","holiday-hoots","ginger-snap","pandauni-classic","pandauni-nature-wave"].map(id=>"/print-designs/"+id+"/premium-art-preview.webp");
+const artFiles = Object.keys(import.meta.glob("/public/print-designs/*/premium-art-preview.webp", { eager: false })).map(p=>p.replace(/^\/public/,""));
 const products = RN_PRINT_DESIGNS.map(p => ({...p, collection:p.category==="Holiday"?"Holiday":p.id==="ambition-rocket"?"Future":"Varsity"}));
 ---
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><title>Shop | ReasonableNoise</title><meta name="description" content="Explore ReasonableNoise Holiday, Varsity and Future graphic tees."/><meta name="robots" content="noindex, nofollow"/></head>
@@ -13,7 +13,7 @@ const products = RN_PRINT_DESIGNS.map(p => ({...p, collection:p.category==="Holi
 <section id="bag" tabindex="-1"><h2>Shopping bag</h2><div id="items" aria-live="polite"></div><p id="status" role="status"></p><section id="quote-summary" aria-label="Order summary"><h3>Order summary</h3><fieldset id="fulfillment"><legend>Fulfillment preference</legend><label><input type="radio" name="fulfillment" value="pickup" checked/> Local pickup</label><label><input type="radio" name="fulfillment" value="shipping"/> Shipping</label><p id="fulfillment-note" role="status">Pickup details will be confirmed before ordering.</p></fieldset><p id="quote-lines"></p><strong id="quote-total" aria-live="polite">Subtotal: $0.00</strong><p id="quote-status" role="status">Add items to see your subtotal.</p><button type="button" id="request-order" disabled>Request Order</button><p id="request-order-feedback" role="status">No payment collected. Review your inquiry before sending.</p><div id="draft-controls" hidden><button type="button" id="save-draft" disabled>Save test order draft</button><p id="draft-feedback" role="status">Test only. No payment or fulfillment.</p></div></section><p>Selection preview only. Test drafts do not submit a paid order. Stock and pricing require confirmation.</p><a href="/contact/">Contact ReasonableNoise</a></section><dialog id="product-dialog" aria-labelledby="product-title"><div class="dialog-top"><h2 id="product-title"></h2><button type="button" id="close-product">Close ✕</button></div><div id="product-body"></div></dialog><dialog id="remove-dialog" aria-labelledby="remove-title"><h2 id="remove-title">Remove from bag?</h2><p id="remove-message"></p><div class="dialog-actions"><button type="button" id="keep-item">Keep item</button><button type="button" class="remove-item" id="confirm-remove">Remove item</button></div></dialog></main>
 <script>
 import {REQUEST_KEY,requestMessage} from "../utils/shop-order-request.js";
-import {replaceBagLine,variantPreview} from "../utils/shop-variants.js";
+import {artworkAlphaBounds,artworkPlacement,replaceBagLine,variantPreview} from "../utils/shop-variants.js";
 let cards=Array.from(document.querySelectorAll<HTMLElement>("[data-product]"));
 type Item={id:string;size:string;color:string;qty:number};
 let bag:Item[]=[];
@@ -22,7 +22,9 @@ const sizes=["S","M","L","XL","2XL"],colors=["White","Cream","Heather gray","Bla
 const variants=new Set<string>(JSON.parse(document.querySelector("main")!.dataset.variantFiles||"[]"));
 const artFiles=new Set<string>(JSON.parse(document.querySelector("main")!.dataset.artFiles||"[]"));
 const baseColors:Record<string,string>={"pandauni-chest-logo":"Black","pandauni-classic":"White","pandauni-nature-wave":"Black","legends-senior-year":"Heather gray","spirit-wildcats":"Navy","victory-champions":"Black","ambition-rocket":"White","seasons-greetings":"Red","holiday-cheer":"White","holiday-hoots":"Dark green","ginger-snap":"Black"};
-function paintPreview(frame:HTMLElement,preview:ReturnType<typeof variantPreview>,name:string){
+const artworkLayouts=new Map<string,ReturnType<typeof artworkPlacement>>();
+function paintPreview(frame:HTMLElement,preview:ReturnType<typeof variantPreview>,name:string,note:HTMLElement){
+ note.textContent=preview.note;
  const image=frame.querySelector<HTMLImageElement>(".preview-garment")!;
  image.src=preview.path;
  image.alt=preview.artPath?preview.shownColor+" garment":name+" — "+preview.shownColor+" garment preview";
@@ -30,16 +32,44 @@ function paintPreview(frame:HTMLElement,preview:ReturnType<typeof variantPreview
  frame.classList.toggle("is-composite",Boolean(preview.artPath));
  frame.querySelector(".preview-art")?.remove();
  if(preview.artPath){
-  const art=document.createElement("img");art.className="preview-art";art.src=preview.artPath;art.alt=name+" graphic";art.draggable=false;
-  frame.append(art);
+  const art=document.createElement("img");art.className="preview-art";art.alt=name+" graphic";art.draggable=false;
+  const path=preview.artPath;
+  const fallback=()=>{
+   if(frame.querySelector(".preview-art")!==art)return;
+   art.remove();
+   frame.classList.remove("is-composite");
+   if(preview.fallback){image.src=preview.fallback.path;image.style.filter="";image.alt=name+" — "+preview.fallback.shownColor+" garment preview";note.textContent=preview.fallback.note+" Aligned artwork preview unavailable.";}
+  };
+  const align=()=>{
+   if(frame.querySelector(".preview-art")!==art)return;
+   try{
+    if(!artworkLayouts.has(path)){
+     const canvas=document.createElement("canvas");
+     const ratio=Math.min(1,1024/Math.max(art.naturalWidth,art.naturalHeight));
+     canvas.width=Math.max(1,Math.round(art.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(art.naturalHeight*ratio));
+     const ctx=canvas.getContext("2d",{willReadFrequently:true});
+     if(!ctx)throw Error("Artwork preview unavailable");
+     ctx.drawImage(art,0,0,canvas.width,canvas.height);
+     const bounds=artworkAlphaBounds(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
+     // Convert measured bounds to native dimensions to preserve the exact aspect ratio.
+     const native=bounds?{left:bounds.left*art.naturalWidth/canvas.width,right:bounds.right*art.naturalWidth/canvas.width,top:bounds.top*art.naturalHeight/canvas.height,bottom:bounds.bottom*art.naturalHeight/canvas.height}:null;
+     artworkLayouts.set(path,artworkPlacement(art.naturalWidth,art.naturalHeight,native));
+    }
+    const layout=artworkLayouts.get(path);
+    if(!layout){fallback();return;}
+    art.style.left=layout.left+"%";art.style.top=layout.top+"%";art.style.width=layout.width+"%";art.dataset.aligned="true";
+   }catch{fallback();}
+  };
+  art.addEventListener("load",align,{once:true});art.addEventListener("error",fallback,{once:true});
+  frame.append(art);art.src=path;
+  if(art.complete&&art.naturalWidth)align();
  }
 }
 function syncPreview(c:HTMLElement,frame:HTMLElement,details:HTMLElement,color:string){
  const id=c.dataset.product!,preview=variantPreview(id,color,baseColors[id],variants,artFiles);
- paintPreview(frame,preview,c.dataset.name||"Shirt");
  let note=details.querySelector<HTMLElement>("[data-color-note]");
  if(!note){note=document.createElement("p");note.dataset.colorNote="";note.setAttribute("role","status");details.querySelector("[data-color]")!.closest("label")!.after(note);}
- note.textContent=preview.note;
+ paintPreview(frame,preview,c.dataset.name||"Shirt",note);
 }
 const validShape=(x:any)=>x&&typeof x.id==="string"&&/^[a-z0-9-]{1,80}$/.test(x.id)&&sizes.includes(x.size)&&colors.includes(x.color)&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=12;
 const valid=(x:any)=>validShape(x)&&cards.some(c=>c.dataset.product===x.id&&c.dataset.available==="true"&&Array.from(c.querySelector<HTMLSelectElement>("[data-color]")!.options).some(o=>o.value===x.color));
@@ -147,7 +177,7 @@ function render(){
  const items=document.getElementById("items")!,count=document.getElementById("count")!;
  items.replaceChildren();count.textContent=String(bag.reduce((n,x)=>n+x.qty,0));
  if(!bag.length)items.textContent="Your bag is empty.";
- bag.forEach((x,i)=>{const row=document.createElement("div"),label=document.createElement("button"),remove=document.createElement("button");label.textContent=cards.find(c=>c.dataset.product===x.id)?.dataset.name+" · "+x.size+" / "+x.color+" · Qty "+x.qty;label.type="button";label.className="bag-product";label.onclick=()=>{const c=cards.find(c=>c.dataset.product===x.id);if(c)openProduct(c,x)};remove.textContent="Remove";remove.type="button";remove.className="remove-item";remove.setAttribute("aria-label","Remove "+(cards.find(c=>c.dataset.product===x.id)?.dataset.name||"item")+" from bag");remove.onclick=()=>{pendingRemove=x;document.getElementById("remove-message")!.textContent=label.textContent;removeDialog.showModal();document.getElementById("keep-item")!.focus();};const preview=variantPreview(x.id,x.color,baseColors[x.id],variants,artFiles);const thumb=document.createElement("div");thumb.className="preview-frame bag-thumb";const garment=document.createElement("img");garment.className="preview-garment";thumb.append(garment);paintPreview(thumb,preview,cards.find(c=>c.dataset.product===x.id)?.dataset.name||"Shirt");const info=document.createElement("section");info.className="bag-item-info";const note=document.createElement("small");note.textContent=preview.note;label.setAttribute("aria-label","Edit "+label.textContent);info.append(label,note);row.append(thumb,info,remove);items.append(row)});
+ bag.forEach((x,i)=>{const row=document.createElement("div"),label=document.createElement("button"),remove=document.createElement("button");label.textContent=cards.find(c=>c.dataset.product===x.id)?.dataset.name+" · "+x.size+" / "+x.color+" · Qty "+x.qty;label.type="button";label.className="bag-product";label.onclick=()=>{const c=cards.find(c=>c.dataset.product===x.id);if(c)openProduct(c,x)};remove.textContent="Remove";remove.type="button";remove.className="remove-item";remove.setAttribute("aria-label","Remove "+(cards.find(c=>c.dataset.product===x.id)?.dataset.name||"item")+" from bag");remove.onclick=()=>{pendingRemove=x;document.getElementById("remove-message")!.textContent=label.textContent;removeDialog.showModal();document.getElementById("keep-item")!.focus();};const preview=variantPreview(x.id,x.color,baseColors[x.id],variants,artFiles);const thumb=document.createElement("div");thumb.className="preview-frame bag-thumb";const garment=document.createElement("img");garment.className="preview-garment";thumb.append(garment);const info=document.createElement("section");info.className="bag-item-info";const note=document.createElement("small");paintPreview(thumb,preview,cards.find(c=>c.dataset.product===x.id)?.dataset.name||"Shirt",note);label.setAttribute("aria-label","Edit "+label.textContent);info.append(label,note);row.append(thumb,info,remove);items.append(row)});
  try{localStorage.setItem(key,JSON.stringify(bag))}catch{}
  void refreshQuote();
 }
@@ -193,8 +223,9 @@ body{margin:0;background:#fafaf8;color:#202426;font-family:system-ui,sans-serif}
 /* Preserve native graphic proportions; illustrative placement is not a physical print dimension. */
 :global(.preview-frame){position:relative;overflow:hidden;background:#f1f1ed;min-width:0}
 :global(.preview-frame .preview-garment){display:block;width:100%;height:100%;object-fit:contain}
-:global(.preview-frame .preview-art){position:absolute;top:24%;left:29%;width:42%;height:auto;max-height:48%;object-fit:contain;object-position:top center;pointer-events:none}
-:global(.bag-thumb){width:64px;height:64px;border-radius:8px;flex:none}:global(.bag-item-info){flex:1;min-width:0}:global(.bag-item-info small){display:block;padding:0 8px;color:#52635a;font-size:.8rem}:global([data-color-note]){font-size:.8rem;color:#52635a;line-height:1.4;margin:4px 0 12px}
+:global(.preview-frame .preview-art){position:absolute;height:auto;max-width:none;max-height:none;pointer-events:none;visibility:hidden}
+:global(.preview-frame .preview-art[data-aligned]){visibility:visible}
+:global(.bag-thumb){width:64px;height:64px;border-radius:8px;flex:none}:global(#items .bag-thumb){padding:0;display:block}:global(.bag-item-info){flex:1;min-width:0}:global(.bag-item-info small){display:block;padding:0 8px;color:#52635a;font-size:.8rem}:global([data-color-note]){font-size:.8rem;color:#52635a;line-height:1.4;margin:4px 0 12px}
 #quote-summary{border-top:1px solid #ddd;margin-top:20px;padding-top:16px}#quote-total{display:block;font-size:1.25rem;color:#234839}#quote-status{font-size:.9rem;color:#52635a}
 #fulfillment{border:1px solid #ddd;border-radius:12px;padding:14px;margin:12px 0}#fulfillment legend{font-weight:600}#fulfillment label{display:flex;align-items:center;gap:8px;padding:8px;cursor:pointer}#fulfillment input{accent-color:#234839}#fulfillment-note{font-size:.9rem;color:#52635a;margin:8px}
 .rn-shop-nav-link{font-weight:700;text-decoration:underline;text-underline-offset:4px}
