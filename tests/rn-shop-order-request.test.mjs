@@ -53,7 +53,7 @@ test('quote and inquiry keep the edited garment color distinct',()=>{
 });
 
 
-import {BLANK_SHIRT_PATH} from '../src/utils/shop-variants.js';
+import {BLANK_SHIRT_PATH,artworkAlphaBounds,artworkPlacement} from '../src/utils/shop-variants.js';
 test('color preview preserves artwork proportions without assigning unverified physical dimensions',()=>{
  const base={"pandauni-chest-logo":"Black","pandauni-classic":"White","pandauni-nature-wave":"Black","legends-senior-year":"Heather gray","spirit-wildcats":"Navy","victory-champions":"Black","ambition-rocket":"White","seasons-greetings":"Red","holiday-cheer":"White","holiday-hoots":"Dark green","ginger-snap":"Black"};
  const art=new Set(Object.keys(base).filter(id=>id!=="pandauni-chest-logo").map(id=>"/print-designs/"+id+"/premium-art-preview.webp"));
@@ -61,17 +61,51 @@ test('color preview preserves artwork proportions without assigning unverified p
  for(const [id,c] of Object.entries(base)){
   for(const color of id.startsWith('pandauni')?['White','Black']:['White','Cream','Heather gray']){
    total++;const p=variantPreview(id,color,c,new Set(),art);
-   if(color===c){matched++;assert.equal(p.path,"/print-designs/"+id+"/product-mockup.webp");}
-   else if(art.has("/print-designs/"+id+"/premium-art-preview.webp")){composite++;assert.equal(p.path,BLANK_SHIRT_PATH);assert.equal(p.artPath,"/print-designs/"+id+"/premium-art-preview.webp");assert.equal(p.shownColor,color);assert.match(p.note,/final print dimensions confirmed/);}
+   if(art.has("/print-designs/"+id+"/premium-art-preview.webp")){composite++;assert.equal(p.path,BLANK_SHIRT_PATH);assert.equal(p.artPath,"/print-designs/"+id+"/premium-art-preview.webp");assert.equal(p.shownColor,color);assert.match(p.note,/final print dimensions confirmed/);}
+   else if(color===c){matched++;assert.equal(p.path,"/print-designs/"+id+"/product-mockup.webp");}
    else{fallback++;assert.match(p.note,/matching image not available/);}
    assert.doesNotMatch(p.note,/\d+\s*[×x]\s*\d+\s*in\b/i);
   }
  }
- assert.deepEqual({total,matched,composite,fallback},{total:30,matched:6,composite:23,fallback:1});
+ assert.deepEqual({total,matched,composite,fallback},{total:30,matched:1,composite:28,fallback:1});
  const shop=readFileSync(new URL('../src/pages/shop.astro',import.meta.url),'utf8');
- assert.match(shop,/\.preview-art\)\{position:absolute;top:24%;left:29%;width:42%;height:auto;max-height:48%;object-fit:contain;object-position:top center/);
+ assert.match(shop,/\.preview-art\)\{position:absolute;height:auto;max-width:none;max-height:none/);
+ assert.match(shop,/artworkAlphaBounds\(ctx.getImageData/);
+ assert.match(shop,/art.dataset.aligned="true"/);
  assert.match(shop,/image.style.filter=preview.artPath/);
  assert.doesNotMatch(shop,/12 × 12|PRINT_AREA_INCHES/);
  assert.match(shop,/note.textContent=preview.note;/);
 });
 
+
+test('visible artwork bounds ignore transparent padding and faint noise',()=>{
+ const rgba=new Uint8ClampedArray(10*20*4);
+ for(let y=8;y<12;y++)for(let x=2;x<9;x++)rgba[(y*10+x)*4+3]=255;
+ rgba[3]=2;
+ assert.deepEqual(artworkAlphaBounds(rgba,10,20),{left:2,top:8,right:9,bottom:12});
+ assert.equal(artworkAlphaBounds(new Uint8ClampedArray(800),10,20),null);
+ assert.equal(artworkAlphaBounds(new Uint8ClampedArray(800).fill(255),10,20),null);
+ assert.equal(artworkAlphaBounds(rgba,10,19),null);
+});
+test('real artwork shapes stay centered at the same chest line without stretching',()=>{
+ const fixtures=[[600,650,16,177,582,474],[600,650,43,8,544,625],[600,650,54,10,549,619],[600,650,45,12,557,640],[600,650,18,28,586,605],[1774,887,25,6,1752,871],[1983,793,22,10,1963,793],[600,650,32,3,553,623],[600,650,30,34,568,614],[600,650,21,41,580,608]];
+ for(const [w,h,left,top,right,bottom] of fixtures){
+  const p=artworkPlacement(w,h,{left,top,right,bottom}),scale=p.width/w;
+  assert.ok(Math.abs(p.left+(left+right)*scale/2-50)<1e-9);
+  assert.ok(Math.abs(p.top+top*scale-24)<1e-9);
+  assert.ok((right-left)*scale<=42+1e-9);
+  assert.ok((bottom-top)*scale<=44+1e-9);
+  assert.ok(Math.abs((p.width*h/w)/p.width-h/w)<1e-9);
+ }
+ assert.equal(artworkPlacement(600,650,null),null);
+ assert.equal(artworkPlacement(600,650,{left:0,top:0,right:601,bottom:600}),null);
+});
+test('exact and base colors use the same normalized artwork and garment template',()=>{
+ const id='ambition-rocket',artPath='/print-designs/'+id+'/premium-art-preview.webp';
+ const art=new Set([artPath]),variants=new Set(['/print-designs/'+id+'/mockup-black.webp']);
+ for(const color of ['White','Cream','Heather gray','Black']){
+  const p=variantPreview(id,color,'White',variants,art);
+  assert.equal(p.path,BLANK_SHIRT_PATH);assert.equal(p.artPath,artPath);assert.equal(p.shownColor,color);
+  assert.ok(p.fallback.path.endsWith('.webp'));
+ }
+});

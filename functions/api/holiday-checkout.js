@@ -1,3 +1,4 @@
+import {readCollections} from "../lib/shop-collections.js";
 const PRODUCTS = Object.freeze({
   reindeer: "Season's Greetings Tee",
   bear: "Holiday Cheer Tee",
@@ -74,7 +75,10 @@ export async function onRequestGet({ env }) {
   // Read-only production binding verification, independent of payment flags.
   // Never return order rows, SQL errors, credentials or customer information.
   const health = await inspectOrderLedger(env);
-  const checkoutReady = health.ready && checkoutMode(env) === "live";
+  let checkoutReady = false;
+  if (health.ready && checkoutMode(env) === "live") {
+    try { checkoutReady = (await readCollections(env.RN_SHOP_CATALOG_DB)).some(c => c.collection === "Holiday" && c.open); } catch {}
+  }
   return json({ checkoutReady, ordersDbReady: health.ready, ordersDbStatus: health.status });
 }
 
@@ -102,6 +106,10 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
   const items = validateCart(body?.items);
   if (!items) return json({ error: "Choose valid shirt designs, sizes, colors and quantities." }, 400);
+
+  try {
+    if (!(await readCollections(env.RN_SHOP_CATALOG_DB)).some(c => c.collection === "Holiday" && c.open)) return json({error:"The holiday collection is closed."},409);
+  } catch { return json({error:"Collection availability unavailable."},503); }
 
   const reference = "RNH-" + crypto.randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase();
   const params = new URLSearchParams();

@@ -8,7 +8,7 @@ const origin='https://example.test',token='synthetic-admin-token-for-tests-only-
 test('integrated draft lifecycle: readiness, authoritative pricing, persistence and authorized retrieval',async()=>{
  const db=new DatabaseSync(':memory:');
  try{
- for(const file of ['rn-universal-catalog.sql','rn-shop-pandauni-v2.sql','rn-shop-orders.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ for(const file of ['rn-universal-catalog.sql','rn-shop-pandauni-v2.sql','rn-shop-orders.sql','rn-shop-collections.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  db.exec("UPDATE rn_shop_products SET visible=1,availability='in_stock',price_cents=2400 WHERE id='pandauni-classic'");
  const binding={prepare(sql){const stmt=db.prepare(sql);function api(args){return {first:async()=>stmt.get(...args)??null,all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:Number(stmt.run(...args).changes)}})};}return {...api([]),bind:(...args)=>api(args)};}};
  const env={RN_SHOP_CATALOG_DB:binding,RN_SHOP_DRAFT_ORDERS_ENABLED:'true',RN_SHOP_ADMIN_ENABLED:'true',RN_SHOP_ADMIN_TOKEN:token};
@@ -38,6 +38,10 @@ test('integrated draft lifecycle: readiness, authoritative pricing, persistence 
  const list=await (await get()).json();assert.equal(list.orders.length,2);
  const detail=await (await get('?reference='+order.order_reference)).json();assert.equal(detail.order.fulfillment,'pickup');assert.equal(JSON.parse(detail.order.cart_json)[0].unit_cents,2400);
  assert.equal((await get('?reference=invalid')).status,400);
+ db.exec("UPDATE rn_shop_collections SET mode='closed' WHERE collection='PandaUni'");
+ const afterClose=await post({items:[item],fulfillment:'pickup',request_id:'42345678-1234-4123-8123-123456789abc'});assert.equal(afterClose.status,409);
+ assert.equal((await post({items:[item],fulfillment:'pickup'})).status,200);
+ db.exec("UPDATE rn_shop_collections SET mode='open' WHERE collection='PandaUni'");
  db.exec("UPDATE rn_shop_products SET availability='out_of_stock' WHERE id='pandauni-classic'");
  const replayAfterStockChange=await post({items:[item],fulfillment:'pickup'});assert.equal(replayAfterStockChange.status,200);assert.deepEqual(await replayAfterStockChange.json(),order);
  assert.equal((await post({items:[item],fulfillment:'shipping',request_id:'32345678-1234-4123-8123-123456789abc'})).status,409);

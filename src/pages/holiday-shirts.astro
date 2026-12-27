@@ -20,11 +20,12 @@ const products = [
 <body class="holiday-body">
 <header class="holiday-header">
   <a class="brand" href="/"><img src="/assets/rn-logo.png" alt="" /><span>ReasonableNoise<span class="brand-dot">.</span></span></a>
-  <nav aria-label="Primary navigation"><a href="/">Home</a><a href="/usdot-stickers">USDOT Stickers</a><a href="/dtf-transfers/">Gang Sheets &amp; DTF Transfers</a><a href="/dtf-shirts/">Custom Shirts</a><a href="/shop/" class="rn-shop-nav-link">Shop</a><a href="/contact">Contact</a><a href="/faq">FAQ</a><a href="/upload-design">Upload Design</a><a href="#collection">Holiday collection</a></nav>
-  <a href="#cart" class="cart-link">View cart <span id="cart-count" aria-live="polite">0</span></a>
+  <nav aria-label="Primary navigation"><a href="/">Home</a><a href="/usdot-stickers">USDOT Stickers</a><a href="/dtf-transfers/">Gang Sheets &amp; DTF Transfers</a><a href="/dtf-shirts/">Custom Shirts</a><a href="/shop/" class="rn-shop-nav-link">Shop</a><a href="/contact">Contact</a><a href="/faq">FAQ</a><a href="/upload-design">Upload Design</a><a data-holiday-content hidden href="#collection">Holiday collection</a></nav>
+  <a href="#cart" class="cart-link" data-holiday-content hidden>View cart <span id="cart-count" aria-live="polite">0</span></a>
 </header>
 <main>
-<section class="holiday-hero">
+<section id="holiday-availability" class="holiday-content" role="status"><h1 id="holiday-availability-heading">Checking holiday collection availability…</h1><p><a href="/shop/">Browse the main shop</a></p></section>
+<section class="holiday-hero" data-holiday-content hidden>
   <div class="holiday-sparkles" aria-hidden="true">✦ &nbsp; ❄ &nbsp; ✦</div>
   <p class="eyebrow">ReasonableNoise · Holiday Capsule Collection</p>
   <h1>Little moments.<br /><em>Big holiday cheer.</em></h1>
@@ -32,7 +33,7 @@ const products = [
   <a href="#collection" class="primary-cta">Explore the collection <span aria-hidden="true">↘</span></a>
   <p class="fineprint">Seasonal collection · Product imagery is illustrative. We confirm stock, artwork and pricing before accepting payment.</p>
 </section>
-<section class="holiday-content" id="collection">
+<section class="holiday-content" id="collection" data-holiday-content hidden>
   <div class="collection-heading"><div><p class="eyebrow">The collection / 2026</p><h2>Choose your holiday favorite</h2></div><p>Thoughtfully playful. Easy to gift. <strong>$24 per tee</strong> before shipping and applicable tax.</p></div>
   <div class="product-grid">
   {products.map((p) => (
@@ -58,7 +59,7 @@ const products = [
   ))}
   </div>
 </section>
-<section class="cart-section" id="cart" aria-labelledby="cart-title">
+<section class="cart-section" id="cart" data-holiday-content hidden aria-labelledby="cart-title">
   <div class="cart-panel">
     <p class="eyebrow">Your picks</p><h2 id="cart-title">Holiday shopping bag</h2>
     <div id="cart-items" class="cart-items" aria-live="polite"><p>Your bag is empty.</p></div>
@@ -86,6 +87,19 @@ const status = document.getElementById("checkout-status");
 const count = document.getElementById("cart-count");
 const subtotal = document.getElementById("cart-subtotal");
 let cart:CartItem[]=[];
+let holidayOpen=false,requestBusy=false;
+async function checkHoliday(){
+ try {
+  const r=await fetch("/api/shop-catalog",{cache:"no-store"});
+  const data=r.ok?await r.json():null;
+  holidayOpen=data?.available===true&&Array.isArray(data.collections)&&data.collections.some((c:any)=>c.collection==="Holiday"&&c.open===true);
+  document.getElementById("holiday-availability-heading")!.textContent=data?.available===true?"The holiday collection is currently closed.":"Collection availability is temporarily unavailable.";
+ } catch {holidayOpen=false;document.getElementById("holiday-availability-heading")!.textContent="Collection availability is temporarily unavailable.";}
+ document.querySelectorAll<HTMLElement>("[data-holiday-content]").forEach(el=>el.hidden=!holidayOpen);
+ document.getElementById("holiday-availability")!.hidden=holidayOpen;
+ render();
+ return holidayOpen;
+}
 function valid(item:any):item is CartItem {return item && catalog.has(item.id)&&sizes.has(item.size)&&colors.has(item.color)&&Number.isInteger(item.quantity)&&item.quantity>0&&item.quantity<=12;}
 function readCart(){try{const raw=JSON.parse(localStorage.getItem("rn-holiday-cart-v1")||"[]");cart=Array.isArray(raw)?raw.filter(valid).slice(0,12):[];if(cart.reduce((n,x)=>n+x.quantity,0)>12)cart=[];}catch{cart=[];}}
 function save(){try{localStorage.setItem("rn-holiday-cart-v1",JSON.stringify(cart));}catch{}}
@@ -102,10 +116,10 @@ function render(){
  });
  count.textContent=String(total);
  subtotal.textContent="$"+(total*24).toFixed(2);
- checkout.disabled=total===0;
+ checkout.disabled=requestBusy||!holidayOpen||total===0;
 }
 document.querySelectorAll<HTMLButtonElement>("[data-add]").forEach(button=>button.addEventListener("click",()=>{
- const id=button.dataset.add||"";if(!catalog.has(id))return;
+ const id=button.dataset.add||"";if(!holidayOpen||!catalog.has(id))return;
  const size=(document.querySelector(`[data-size="${id}"]`) as HTMLSelectElement)?.value||"";
  const color=(document.querySelector(`[data-color="${id}"]`) as HTMLSelectElement)?.value||"";
  if(!sizes.has(size)||!colors.has(color))return;
@@ -127,7 +141,11 @@ fetch("/api/holiday-checkout", { method:"GET",cache:"no-store",credentials:"same
     }
   }).catch(()=>{ /* Email request remains usable if the readiness endpoint is unavailable. */ });
 checkout?.addEventListener("click",async()=>{
- if(!cart.length||!status)return;
+ if(!cart.length||!status||checkout.disabled||requestBusy)return;
+ requestBusy=true;checkout.disabled=true;
+ try{
+ if(!await checkHoliday())return;
+ checkout.disabled=true;
  if (holidayLiveCheckoutReady) {
    checkout.disabled=true;
    status.textContent="Opening secure Stripe checkout…";
@@ -145,7 +163,8 @@ checkout?.addEventListener("click",async()=>{
      status.textContent="Secure checkout is temporarily unavailable. No payment was taken. You may request these shirts by email.";
      checkout.textContent="Request these shirts";
      holidayLiveCheckoutReady=false;
-   } finally { checkout.disabled=false; }
+   }
+   if(!await checkHoliday())return;
  }
  const lines=cart.map(item=>productNames[item.id]+ " | Size: "+item.size+" | Color: "+item.color.replaceAll("-"," ")+" | Quantity: "+item.quantity);
  const quantity=cart.reduce((sum,item)=>sum+item.quantity,0);
@@ -154,11 +173,13 @@ checkout?.addEventListener("click",async()=>{
  const href="mailto:info@reasonablenoise.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
  status.textContent="Your email app will open with the selected shirts. Please send the message to request your order. No payment is taken.";
  window.location.href=href;
+ }finally{requestBusy=false;render();}
 });
-readCart();render();
+readCart();render();void checkHoliday();
 </script>
 <style>
 :global(html){scroll-behavior:smooth}
+[data-holiday-content][hidden],#holiday-availability[hidden]{display:none!important}
 .holiday-body{margin:0;background:#fcfaf5;color:#1b3024;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .holiday-header{max-width:1300px;margin:auto;padding:18px 30px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:flex;align-items:center;gap:10px;color:#17271b;text-decoration:none;font-size:24px;font-weight:850;letter-spacing:-1.4px}
