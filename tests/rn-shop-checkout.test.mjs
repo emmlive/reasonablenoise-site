@@ -128,3 +128,22 @@ test("storefront and admin keep test checkout distinct from manual order and leg
  assert.match(adminPage,/paymentList\.replaceChildren\(\);paymentStatus\.textContent="";/);
  assert.match(adminPage,/id="collection-fields" disabled/);
 });
+
+test("isolated preview readiness logs only redacted gate booleans without enabling checkout",async()=>{
+ const host="https://feature-rn-stripe-sandbox-re.reasonablenoise-catalog-isolated.pages.dev";
+ const db=new DatabaseSync(":memory:");
+ const lines=[],original=console.info;
+ try{
+ db.exec("CREATE TABLE rn_shop_payments(reference TEXT,stripe_params TEXT,session_id TEXT,status TEXT)");
+ const env={RN_SHOP_TEST_CHECKOUT_ENABLED:"false",RN_SHOP_TEST_ORIGIN:host,RN_SHOP_TEST_STRIPE_KEY:"sk_test_synthetic",RN_SHOP_TEST_WEBHOOK_SECRET:"whsec_synthetic",RN_SHOP_TEST_PICKUP_TAX_RATE:"txr_synthetic",RN_SHOP_TEST_PRODUCT_TAX_CODE:"txcd_12345678",RN_SHOP_TEST_TAX_APPROVED:"true",RN_SHOP_CATALOG_DB:{prepare(sql){return {first:async()=>db.prepare(sql).get()??null}}}};
+ console.info=(...args)=>lines.push(args);
+ const response=await ready({env,request:new Request(host+"/api/shop-checkout")});
+ assert.deepEqual(await response.json(),{enabled:false});
+ assert.equal(lines.length,1);
+ assert.equal(lines[0][0],"RN_SHOP_TEST_READINESS");
+ assert.deepEqual(JSON.parse(lines[0][1]),{flag:false,stripeKey:true,webhookSecret:true,pickupTax:true,productTax:true,taxApproved:true,origin:true,catalog:true,ledger:true});
+ assert.ok(!JSON.stringify(lines).includes("synthetic"));
+ await ready({env,request:new Request("https://reasonablenoise.com/api/shop-checkout")});
+ assert.equal(lines.length,1);
+ }finally{console.info=original;db.close();}
+});
