@@ -26,6 +26,12 @@ export const lookup=(env,reference)=>env.RN_SHOP_CATALOG_DB.prepare("SELECT * FR
 const checkoutUrl=value=>{try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="checkout.stripe.com"&&!u.username&&!u.password;}catch{return false;}};
 const selection=items=>JSON.stringify(items.map(x=>[x?.id,x?.size,x?.color,x?.qty]));
 export async function onRequestGet({env,request}){
+ // Temporary isolated-preview diagnosis. Never expose configuration or record data in a response or log.
+ if(new URL(request.url).origin==="https://feature-rn-stripe-sandbox-re.reasonablenoise-catalog-isolated.pages.dev"){
+ const checks={flag:env.RN_SHOP_TEST_CHECKOUT_ENABLED==="true",stripeKey:/^(?:sk|rk)_test_[A-Za-z0-9]+$/.test(env.RN_SHOP_TEST_STRIPE_KEY||""),webhookSecret:/^whsec_[A-Za-z0-9]+$/.test(env.RN_SHOP_TEST_WEBHOOK_SECRET||""),pickupTax:/^txr_[A-Za-z0-9]+$/.test(env.RN_SHOP_TEST_PICKUP_TAX_RATE||""),productTax:/^txcd_[0-9]+$/.test(env.RN_SHOP_TEST_PRODUCT_TAX_CODE||""),taxApproved:env.RN_SHOP_TEST_TAX_APPROVED==="true",origin:env.RN_SHOP_TEST_ORIGIN===new URL(request.url).origin,catalog:!!env.RN_SHOP_CATALOG_DB,ledger:false};
+ try{await env.RN_SHOP_CATALOG_DB.prepare("SELECT reference,stripe_params,session_id,status FROM rn_shop_payments LIMIT 1").first();checks.ledger=true;}catch{}
+ console.info("RN_SHOP_TEST_READINESS",JSON.stringify(checks));
+ }
  if(!sandbox(env)||new URL(request.url).origin!==env.RN_SHOP_TEST_ORIGIN)return json({enabled:false});
  try{await env.RN_SHOP_CATALOG_DB.prepare("SELECT reference,stripe_params,session_id,status FROM rn_shop_payments LIMIT 1").first();return json({enabled:true,test_mode:true,shipping_cents:999});}
  catch{return json({enabled:false});}
