@@ -32,4 +32,6 @@ jobs:
       - name: Assert no deploy or production checkout activation
         run: |
           test "$RN_HOLIDAY_CHECKOUT_ENABLED" = false
-          ! grep -q 'sk_live_' functions/api/holiday-checkout.js
+          # Exclude only the exact existing live-key format validator, never a key literal.
+          grep -Fxq '  if (/^sk_live_[A-Za-z0-9]+$/.test(key) &&' functions/api/holiday-checkout.js
+          ! grep -Fxv '  if (/^sk_live_[A-Za-z0-9]+$/.test(key) &&' functions/api/holiday-checkout.js | grep 'sk_live_' >/dev/null
