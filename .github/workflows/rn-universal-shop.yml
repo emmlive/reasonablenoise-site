@@ -13,6 +13,14 @@ on:
       - 'functions/api/shop-catalog.js'
       - 'functions/api/shop-merchant-feed.js'
       - 'functions/lib/shop-merchant-feed.js'
+      - 'functions/lib/shop-variant-inventory.js'
+      - 'functions/api/shop-admin-variant-inventory.js'
+      - 'src/utils/shop-generated-mockups.js'
+      - 'scripts/rn-generate-variant-mockups.mjs'
+      - 'migrations/rn-shop-variant-inventory.sql'
+      - 'tests/rn-shop-variant-inventory.test.mjs'
+      - 'public/print-designs/**/premium-art-preview.webp'
+      - 'public/print-designs/shared/blank-shirt.webp'
       - 'src/utils/shop-feed-variants.js'
       - 'tests/rn-shop-merchant-feed.test.mjs'
       - 'public/print-designs/**/mockup-*.webp'
@@ -49,8 +57,10 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node --test tests/rn-shop-collections.test.mjs tests/rn-shop-order-request.test.mjs tests/rn-shop-draft-integration.test.mjs tests/rn-shop-orders.test.mjs tests/rn-shop-quote.test.mjs tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/holiday-d1-integration.test.mjs tests/holiday-paid-webhook.test.mjs tests/rn-dtf-gang-quote.test.mjs tests/stripe-webhook-isolation.test.mjs tests/dtf-quote-artwork.test.mjs tests/rn-ai-design-quote.test.mjs tests/rn-shop-merchant-feed.test.mjs
+      - run: node --test tests/rn-shop-collections.test.mjs tests/rn-shop-order-request.test.mjs tests/rn-shop-draft-integration.test.mjs tests/rn-shop-orders.test.mjs tests/rn-shop-quote.test.mjs tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/holiday-d1-integration.test.mjs tests/holiday-paid-webhook.test.mjs tests/rn-dtf-gang-quote.test.mjs tests/stripe-webhook-isolation.test.mjs tests/dtf-quote-artwork.test.mjs tests/rn-ai-design-quote.test.mjs tests/rn-shop-merchant-feed.test.mjs tests/rn-shop-variant-inventory.test.mjs
+      - run: node scripts/rn-generate-variant-mockups.mjs --check
       - name: Verify merchant image paths
         run: |
           node --input-type=module -e 'import {existsSync} from "node:fs"; import {EXACT_MOCKUPS} from "./functions/lib/shop-merchant-feed.js"; import {BASE_COLORS} from "./src/utils/shop-feed-variants.js"; for(const p of [...EXACT_MOCKUPS,...Object.keys(BASE_COLORS).map(id=>"/print-designs/"+id+"/product-mockup.webp")]) if(!existsSync("public"+p)) throw Error("Missing image: "+p);'
       - run: npm run build
+

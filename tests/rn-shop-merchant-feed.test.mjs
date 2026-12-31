@@ -9,7 +9,7 @@ const product=(id,collection="PandaUni",availability="in_stock",price_cents=2400
 const request=(query="")=>new Request("https://example.test/api/shop-merchant-feed"+query);
 test("stable per-variant identifiers, exact images, exclusive dollar price and conservative stock",()=>{
  const {records,variants}=buildMerchantDraft([product("pandauni-kindness"),product("pandauni-classic"),product("ambition-rocket","Future","out_of_stock")]);
- assert.equal(variants.length,35);assert.equal(records.length,20);assert.equal(new Set(variants.map(v=>v.item_id)).size,35);
+ assert.equal(variants.length,35);assert.equal(records.length,35);assert.equal(new Set(variants.map(v=>v.item_id)).size,35);
  for(const r of records){
   assert.equal(r.price,"24.00 USD");assert.equal(r.is_eligible_search,false);assert.equal(r.is_eligible_checkout,false);assert.equal(r.is_ads_eligible,false);
   assert.equal(new URL(r.url).origin,"https://reasonablenoise.com");assert.equal(new URL(r.image_url).origin,"https://reasonablenoise.com");
@@ -17,9 +17,9 @@ test("stable per-variant identifiers, exact images, exclusive dollar price and c
   assert.equal(r.availability,r.group_id==="rn-ambition-rocket"?"out_of_stock":"unknown");
  }
  assert.equal(records.find(r=>r.item_id==="rn-pandauni-kindness-black-m").image_url,"https://reasonablenoise.com/print-designs/pandauni-kindness/mockup-black.webp");
- assert.equal(records.find(r=>r.item_id==="rn-pandauni-classic-white-m").image_url,"https://reasonablenoise.com/print-designs/pandauni-classic/product-mockup.webp");
- assert.equal(variants.find(v=>v.item_id==="rn-pandauni-classic-black-m").image_url,null);
- assert.ok(variants.find(v=>v.item_id==="rn-pandauni-classic-black-m").blockers.includes("matching_image_missing"));
+ assert.equal(records.find(r=>r.item_id==="rn-pandauni-classic-white-m").image_url,"https://reasonablenoise.com/print-designs/pandauni-classic/mockup-white.webp");
+ assert.equal(variants.find(v=>v.item_id==="rn-pandauni-classic-black-m").image_url,"https://reasonablenoise.com/print-designs/pandauni-classic/mockup-black.webp");
+ assert.ok(buildMerchantDraft([product("future-new-product","Future")]).variants.every(v=>v.blockers.includes("matching_image_missing")));
  assert.equal(buildMerchantDraft([product("pandauni-kindness","PandaUni","unconfirmed",null)]).records.length,0);
  assert.equal(buildMerchantDraft([product("pandauni-kindness","PandaUni","unconfirmed",2599)]).records[0].price,"25.99 USD");
 });
@@ -38,11 +38,11 @@ test("D1 updates immediately synchronize, closed/hidden products excluded, endpo
   const get=async(query="")=>onRequestGet({request:request(query),env});
   let response=await get("?format=readiness");assert.equal(response.status,200);
   assert.equal(response.headers.get("cache-control"),"no-store");assert.equal(response.headers.get("x-robots-tag"),"noindex, nofollow");
-  let data=await response.json();assert.equal(data.catalog_products,1);assert.equal(data.variant_count,15);assert.equal(data.draft_rows,5);assert.equal(data.merchant_submission_ready,false);
+  let data=await response.json();assert.equal(data.catalog_products,1);assert.equal(data.variant_count,15);assert.equal(data.draft_rows,15);assert.equal(data.merchant_submission_ready,false);
   assert.ok(data.variants.every(v=>v.product_id==="ambition-rocket"));
   db.exec("UPDATE rn_shop_products SET price_cents=2799,availability='out_of_stock' WHERE id='ambition-rocket'");
   response=await get();assert.match(response.headers.get("content-type"),/ndjson/);
-  const rows=(await response.text()).trim().split("\n").map(JSON.parse);assert.equal(rows.length,5);assert.ok(rows.every(r=>r.price==="27.99 USD"&&r.availability==="out_of_stock"&&!r.is_eligible_checkout));
+  const rows=(await response.text()).trim().split("\n").map(JSON.parse);assert.equal(rows.length,15);assert.ok(rows.every(r=>r.price==="27.99 USD"&&r.availability==="out_of_stock"&&!r.is_eligible_checkout));
   db.exec("UPDATE rn_shop_products SET visible=0");assert.equal(await (await get()).text(),"");
   db.exec("DELETE FROM rn_shop_collections WHERE collection='Holiday'");assert.equal((await get()).status,503);
  }finally{db.close();}
@@ -50,3 +50,4 @@ test("D1 updates immediately synchronize, closed/hidden products excluded, endpo
  assert.equal((await onRequestGet({request:request("?format=bad"),env:{}})).status,400);
  assert.equal(onRequestPost().status,405);
 });
+
