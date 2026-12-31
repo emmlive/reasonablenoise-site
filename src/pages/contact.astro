@@ -229,6 +229,7 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
     <script>
       import {REQUEST_KEY,readRequest} from "../utils/shop-order-request.js";
       import { aiGarmentFromQuery, aiGarmentFromTopic } from "../utils/ai-design-quote.js";
+      import { applyAiApparelHandoff } from "../utils/ai-apparel-handoff.js";
       const form = document.getElementById("contact-form");
       const button = document.getElementById("contact-button");
       const message = document.getElementById("contact-message");
@@ -389,6 +390,10 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
           messageField.placeholder = "Tell us about your DTF shirt request: quantity, shirt color, whether you are bringing your own shirts, print size, front/back print, artwork status, and deadline.";
         }
 
+        if (applyAiApparelHandoff(form, params)) {
+          showContactMessage("Review your prefilled apparel preferences, add your contact details and optional artwork, then submit your quote request. No payment is collected.", false);
+          return;
+        }
         showContactMessage(aiGarmentFromQuery(params) ? "AI design quote selected. Send your garment details and we’ll follow up." : "DTF order quote selected. Send your shirt details and we’ll follow up.", false);
       }
 

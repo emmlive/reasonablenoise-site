@@ -1,0 +1,10 @@
+# ReasonableNoise
+
+> Custom apparel printing in the United States. Customers can bring original artwork, including AI-generated designs they have rights to print, and request a quote for T-shirts, hoodies, or crewneck sweatshirts.
+
+## Custom apparel
+- [Print your AI design](https://reasonablenoise.com/print-your-ai-design/): Garment choices and artwork preparation.
+- [Machine-readable apparel service and quote handoff](https://reasonablenoise.com/api/ai-apparel-services): Supported garment IDs, optional quote preferences, and customer-reviewed links.
+- [DTF transfers and gang sheets](https://reasonablenoise.com/dtf-transfers/): For transfer-only requests.
+
+Prices, garment availability, print dimensions, timing, and fulfillment cost are confirmed in a quote. No payment is collected at submission. Customers attach their own artwork privately on the quote form; do not put contact information, artwork or remote file URLs in links. Customer review and explicit submission are required. These links do not create orders or enable AI-platform checkout.
