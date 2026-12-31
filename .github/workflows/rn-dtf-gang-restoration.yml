@@ -7,6 +7,10 @@ on:
       - 'src/pages/print-your-ai-design.astro'
       - 'src/pages/contact.astro'
       - 'src/utils/ai-design-quote.js'
+      - 'src/utils/ai-apparel-handoff.js'
+      - 'functions/api/ai-apparel-services.js'
+      - 'public/llms.txt'
+      - 'tests/rn-ai-apparel-handoff.test.mjs'
       - 'public/sitemap.xml'
       - 'tests/rn-ai-design-quote.test.mjs'
       - 'src/pages/index.astro'
@@ -28,5 +32,5 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node --test tests/rn-ai-design-quote.test.mjs tests/rn-dtf-gang-quote.test.mjs tests/dtf-quote-artwork.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/stripe-webhook-isolation.test.mjs tests/rn-shop-order-request.test.mjs tests/rn-shop-quote.test.mjs tests/rn-shop-orders.test.mjs tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs
+      - run: node --test tests/rn-ai-apparel-handoff.test.mjs tests/rn-ai-design-quote.test.mjs tests/rn-dtf-gang-quote.test.mjs tests/dtf-quote-artwork.test.mjs tests/holiday-shop-checkout-isolation.test.mjs tests/stripe-webhook-isolation.test.mjs tests/rn-shop-order-request.test.mjs tests/rn-shop-quote.test.mjs tests/rn-shop-orders.test.mjs tests/rn-shop-catalog-persistence.test.mjs tests/rn-shop-admin-catalog.test.mjs tests/rn-shop-catalog.test.mjs tests/rn-print-design-library.test.mjs
       - run: npm run build
