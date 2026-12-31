@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { AI_GARMENTS } from "../utils/ai-design-quote.js";
 import SiteAnalytics from "../components/SiteAnalytics.astro";
 import WhatsAppChat from "../components/WhatsAppChat.astro";
 import BrandAssurance from "../components/BrandAssurance.astro";
@@ -132,6 +133,7 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
                 <option>Artwork / design help</option>
                 <option>Pickup or shipping question</option>
                 <option>DTF T-shirt order quote</option>
+                {AI_GARMENTS.map(garment => <option value={garment.topic}>{garment.topic}</option>)}
                 <option>DTF - I will bring my own shirts</option>
                 <option>Merchandise order inquiry</option>
                 <option>Other</option>
@@ -141,15 +143,15 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
             <div data-rn-dtf-detail-panel data-rn-dtf-detail-panel-contact class="hidden rounded-3xl border border-cyan-200/70 bg-cyan-50 p-4 md:col-span-2">
               <div class="mb-4">
                 <p class="text-sm font-black uppercase tracking-[0.2em] text-cyan-800">DTF order details</p>
-                <p class="mt-2 text-sm leading-6 text-black/60">Add the shirt details so we can quote the order accurately.</p>
+                <p class="mt-2 text-sm leading-6 text-black/60">Add the garment details so we can quote the order accurately.</p>
               </div>
 
               <div class="grid gap-4 md:grid-cols-2">
                 <label class="grid gap-2">
-                  <span class="text-sm font-semibold text-black/70">Shirt source</span>
+                  <span class="text-sm font-semibold text-black/70">Garment source</span>
                   <select name="dtfShirtSource" class="rounded-2xl border border-black/10 bg-white px-4 py-3 outline-none focus:border-black/30">
-                    <option>ReasonableNoise supplies shirts</option>
-                    <option>Customer brings shirts</option>
+                    <option value="ReasonableNoise supplies shirts">ReasonableNoise supplies garments</option>
+                    <option value="Customer brings shirts">Customer brings garments</option>
                     <option>Not sure yet</option>
                   </select>
                 </label>
@@ -160,7 +162,7 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
                 </label>
 
                 <label class="grid gap-2">
-                  <span class="text-sm font-semibold text-black/70">Shirt color</span>
+                  <span class="text-sm font-semibold text-black/70">Garment color</span>
                   <input name="dtfShirtColor" class="rounded-2xl border border-black/10 bg-white px-4 py-3 outline-none focus:border-black/30" placeholder="Black, white, assorted..." />
                 </label>
 
@@ -170,6 +172,7 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
                     <option>Front</option>
                     <option>Back</option>
                     <option>Front + Back</option>
+                    <option>Left chest</option>
                     <option>Sleeve / custom placement</option>
                     <option>Not sure yet</option>
                   </select>
@@ -225,6 +228,7 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
 
     <script>
       import {REQUEST_KEY,readRequest} from "../utils/shop-order-request.js";
+      import { aiGarmentFromQuery, aiGarmentFromTopic } from "../utils/ai-design-quote.js";
       const form = document.getElementById("contact-form");
       const button = document.getElementById("contact-button");
       const message = document.getElementById("contact-message");
@@ -267,6 +271,7 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
         if (!dtfPanel || !contactType) return;
         const dtfSelected = isDtfContact(contactType.value);
         const merchandiseSelected = contactType.value === "Merchandise order inquiry";
+        const aiGarment = aiGarmentFromTopic(contactType.value);
         dtfPanel.classList.toggle("hidden", !dtfSelected);
         if (dtfSelected) renderDtfChallenge();
 
@@ -307,6 +312,18 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
           formIntro.textContent = dtfSelected
             ? "Send your shirt details and optional artwork for review. We'll confirm pricing before requesting payment."
             : "We’ll receive your message by email and follow up as soon as possible.";
+        }
+        if (!aiGarment) {
+          form.elements.message.placeholder = dtfSelected ? "Tell us about your DTF shirt request: quantity, shirt color, whether you are bringing your own shirts, print size, front/back print, artwork status, and deadline." : "Tell us what you need.";
+        }
+        if (aiGarment) {
+          if(heroTitle) heroTitle.textContent = `Print your AI design on a ${aiGarment.name.toLowerCase()}`;
+          if(heroDescription) heroDescription.textContent = "Share your artwork, garment details and preferred print placement. We confirm availability and pricing before payment.";
+          if(nextStepDescription) nextStepDescription.textContent = "Send garment details and optional artwork. No payment is required to request a quote.";
+          if(fastTip) fastTip.textContent = "Include sizes, quantity, color, placement, deadline and pickup or US shipping preference.";
+          if(formTitle) formTitle.textContent = `Request a ${aiGarment.name.toLowerCase()} printing quote.`;
+          if(formIntro) formIntro.textContent = "Your artwork is reviewed before printing. Your quote is not a confirmed order.";
+          form.elements.message.placeholder = "Include garment sizes, artwork dimensions, quantity, pickup or US shipping, and any notes.";
         }
         if (merchandiseSelected) {
           if(heroTitle) heroTitle.textContent="Request your selected merchandise";
@@ -365,14 +382,14 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
         const messageField = form.elements.message;
 
         if (contactType) {
-          contactType.value = "DTF T-shirt order quote";
+          contactType.value = aiGarmentFromQuery(params)?.topic || "DTF T-shirt order quote";
         }
 
         if (messageField && !messageField.value) {
           messageField.placeholder = "Tell us about your DTF shirt request: quantity, shirt color, whether you are bringing your own shirts, print size, front/back print, artwork status, and deadline.";
         }
 
-        showContactMessage("DTF order quote selected. Send your shirt details and we’ll follow up.", false);
+        showContactMessage(aiGarmentFromQuery(params) ? "AI design quote selected. Send your garment details and we’ll follow up." : "DTF order quote selected. Send your shirt details and we’ll follow up.", false);
       }
 
       form?.elements.contactType?.addEventListener("change", updateDtfPanel);
@@ -399,6 +416,7 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
 
 
         const dtfDetails = getDtfDetails(formData, payload.contactType || "");
+        const selectedAiGarment = aiGarmentFromTopic(payload.contactType);
 
 
 
@@ -425,6 +443,9 @@ const dtfTurnstileSiteKey = import.meta.env.PUBLIC_DTF_TURNSTILE_SITE_KEY || "";
 
         }
 
+        if (selectedAiGarment) {
+          payload.message = ["Garment: " + selectedAiGarment.name, ...dtfDetails.map(line => line.replace(/^Shirt (source|color):/, "Garment $1:")), "", String(formData.get("message") || "")].join("\n").trim();
+        }
         try {
           const isDtf = isDtfContact(payload.contactType || "");
           const artwork = isDtf ? formData.get("artwork") : null;

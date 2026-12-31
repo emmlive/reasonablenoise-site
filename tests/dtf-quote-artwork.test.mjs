@@ -397,3 +397,26 @@ test('completed gang sheet quote uses the existing private upload and email path
   assert.equal(blocked.bucket.writes.length, 0);
   assert.equal(blocked.emails.length, 0);
 });
+
+test("AI artwork for all three garments keeps the existing private quote flow", async () => {
+  const { AI_GARMENTS } = await import("../src/utils/ai-design-quote.js");
+  for (const garment of AI_GARMENTS) {
+    const fields = { ...baseFields(garment.topic), message: "Garment: " + garment.name + "\nQuantity: 2\nPrint placement: Left chest", artwork: newFile("ai-design.png") };
+    const out = await runContact(fields);
+    assert.equal(out.status, 200);
+    assert.match(out.result.quoteReference, /^DTF-/);
+    assert.equal(out.bucket.writes.length, 1);
+    assert.match(out.bucket.writes[0].key, /^dtf-quotes\//);
+    assert.equal(out.emails.length, 1);
+    assert.ok(out.emails[0].subject.includes(garment.topic));
+    assert.ok(out.emails[0].text.includes("Garment: " + garment.name));
+    assert.ok(!JSON.stringify(out.result).includes("test-only-admin-token"));
+    const blocked = await runContact(fields, { noToken: true });
+    assert.equal(blocked.status, 400);
+    assertNoEmailsOrStorage(blocked);
+    const noArtwork = await runContact({ ...fields, artwork: undefined }, { json: true });
+    assert.equal(noArtwork.status, 200);
+    assert.equal(noArtwork.bucket.writes.length, 0);
+    assert.equal(noArtwork.emails.length, 1);
+  }
+});
