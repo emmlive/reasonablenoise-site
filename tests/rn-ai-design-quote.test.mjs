@@ -48,3 +48,17 @@ test("AI inquiry prefill shares the existing quote submission and security logic
   assert.match(contact, /fetch\("\/api\/contact"/);
   assert.match(contact, /topic==="merchandise"/);
 });
+
+test("AI apparel discovery has descriptive search content and a contextual crawlable link", () => {
+  const page = read("src/pages/print-your-ai-design.astro");
+  assert.match(page, /<h1[^>]*>Print your AI design on T-shirts, hoodies and crewnecks\.<\/h1>/);
+  assert.match(page, /const description = "[^"]*custom DTF printing quote with US shipping or local pickup/);
+  assert.match(page, /const canonical = "https:\/\/reasonablenoise\.com\/print-your-ai-design\/"/);
+  assert.match(page, /<link rel="canonical" href=\{canonical\}/);
+  assert.match(page, /areaServed: "United States"/);
+  assert.match(page, /href="\/dtf-shirts\/"[^>]*>estimated custom T-shirt pricing<\/a>/);
+  assert.match(read("src/pages/dtf-shirts.astro"), /href="\/print-your-ai-design\/"[^>]*>Print your AI design on a T-shirt, hoodie or crewneck sweatshirt<\/a>/);
+  const sitemap = read("public/sitemap.xml");
+  assert.equal((sitemap.match(/<loc>https:\/\/reasonablenoise\.com\/print-your-ai-design\/<\/loc>/g) || []).length, 1);
+  assert.match(page, /No payment is collected when you submit your artwork/);
+});

@@ -4,12 +4,12 @@ import SiteAnalytics from "../components/SiteAnalytics.astro";
 import { AI_GARMENTS, aiQuoteHref } from "../utils/ai-design-quote.js";
 
 const title = "Print Your AI Design on T-Shirts, Hoodies & Crewnecks | ReasonableNoise";
-const description = "Turn AI-generated artwork into custom apparel. Request a DTF printing quote for your own design on T-shirts, hoodies and crewneck sweatshirts with ReasonableNoise.";
+const description = "Print your AI-generated image on a T-shirt, hoodie or crewneck sweatshirt. Request a custom DTF printing quote with US shipping or local pickup.";
 const canonical = "https://reasonablenoise.com/print-your-ai-design/";
 const service = {
   "@context": "https://schema.org",
   "@type": "Service",
-  name: "Custom AI artwork to apparel printing",
+  name: "Print your AI design on T-shirts, hoodies and crewneck sweatshirts",
   description,
   provider: { "@type": "Organization", name: "ReasonableNoise", url: "https://reasonablenoise.com/" },
   serviceType: ["Custom T-shirt printing", "Custom hoodie printing", "Custom crewneck sweatshirt printing"],
@@ -56,8 +56,8 @@ const service = {
       <section class="grid items-center gap-9 py-12 md:grid-cols-[1.05fr_0.95fr] md:py-20">
         <div>
           <p class="text-sm font-semibold text-cyan-300">AI design to custom apparel</p>
-          <h1 class="mt-4 text-5xl font-semibold tracking-[-0.05em] sm:text-6xl">You create it. We bring it to life.</h1>
-          <p class="mt-6 max-w-xl text-lg leading-8 text-white/70">Created artwork with ChatGPT, Gemini, Midjourney, or another AI design tool? Bring your own image to ReasonableNoise and request custom DTF printing on a T-shirt, hoodie, or crewneck sweatshirt.</p>
+          <h1 class="mt-4 text-5xl font-semibold tracking-[-0.05em] sm:text-6xl">Print your AI design on T-shirts, hoodies and crewnecks.</h1>
+          <p class="mt-6 max-w-xl text-lg leading-8 text-white/70">Created an image with ChatGPT, Gemini, Midjourney, or another AI design tool? ReasonableNoise offers custom direct-to-film (DTF) apparel printing using your own artwork. Request US shipping or local pickup with your quote.</p>
           <a href="#garments" class="mt-8 inline-flex rounded-full bg-cyan-300 px-6 py-3 font-bold text-black hover:bg-cyan-200">Choose your garment</a>
           <p class="mt-4 text-sm text-white/65">Request a quote first. No payment is collected when you submit your artwork.</p>
         </div>
@@ -67,8 +67,8 @@ const service = {
         </figure>
       </section>
       <section id="garments" class="scroll-mt-6 border-t border-white/10 py-12">
-        <h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">Choose what to print on</h2>
-        <p class="mt-3 text-white/65">Garment availability, sizes, colors, print placement, and final pricing are confirmed with your quote.</p>
+        <h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">Custom T-shirts, hoodies and crewneck sweatshirts</h2>
+        <p class="mt-3 text-white/65">Garment availability, sizes, colors, print placement, and final pricing are confirmed with your quote. See our <a href="/dtf-shirts/" class="text-cyan-300 underline">estimated custom T-shirt pricing</a> for a starting point; hoodie and crewneck prices require a quote.</p>
         <div class="mt-7 grid gap-4 md:grid-cols-3">
           {AI_GARMENTS.map((garment) => (
             <article class="flex flex-col rounded-3xl border border-white/15 bg-white/[0.05] p-6">
