@@ -1,0 +1,116 @@
+---
+import "../styles/global.css";
+import SiteAnalytics from "../components/SiteAnalytics.astro";
+import { AI_GARMENTS, aiQuoteHref } from "../utils/ai-design-quote.js";
+
+const title = "Print Your AI Design on T-Shirts, Hoodies & Crewnecks | ReasonableNoise";
+const description = "Turn AI-generated artwork into custom apparel. Request a DTF printing quote for your own design on T-shirts, hoodies and crewneck sweatshirts with ReasonableNoise.";
+const canonical = "https://reasonablenoise.com/print-your-ai-design/";
+const service = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  name: "Custom AI artwork to apparel printing",
+  description,
+  provider: { "@type": "Organization", name: "ReasonableNoise", url: "https://reasonablenoise.com/" },
+  serviceType: ["Custom T-shirt printing", "Custom hoodie printing", "Custom crewneck sweatshirt printing"],
+  areaServed: "United States",
+  url: canonical
+};
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/png" href="/assets/rn-logo.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ReasonableNoise" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content="https://reasonablenoise.com/print-designs/pandauni-kindness/product-mockup.webp" />
+    <script type="application/ld+json" set:html={JSON.stringify(service)} />
+  </head>
+  <body class="min-h-screen bg-[#050608] text-white antialiased">
+    <main class="mx-auto max-w-7xl px-4 sm:px-6">
+      <header class="flex flex-wrap items-center justify-between gap-5 py-5">
+        <a href="/" class="flex items-center gap-3">
+          <img src="/assets/rn-logo.png" alt="" class="h-12 w-12 rounded-xl object-contain" />
+          <span class="text-sm font-semibold">ReasonableNoise</span>
+        </a>
+        <nav aria-label="Primary navigation" class="flex flex-wrap gap-x-5 gap-y-3 text-sm text-white/75">
+          <a href="/" class="hover:text-white">Home</a>
+          <a href="/usdot-stickers" class="hover:text-white">USDOT Stickers</a>
+          <a href="/dtf-transfers/" class="hover:text-white">Gang Sheets &amp; DTF Transfers</a>
+          <a href="/dtf-shirts/" class="hover:text-white">Custom Shirts</a>
+          <a href="/shop/" class="hover:text-white">Shop</a>
+          <a href="/contact" class="hover:text-white">Contact</a>
+          <a href="/faq" class="hover:text-white">FAQ</a>
+          <a href="/upload-design" class="hover:text-white">Upload Design</a>
+        </nav>
+      </header>
+      <section class="grid items-center gap-9 py-12 md:grid-cols-[1.05fr_0.95fr] md:py-20">
+        <div>
+          <p class="text-sm font-semibold text-cyan-300">AI design to custom apparel</p>
+          <h1 class="mt-4 text-5xl font-semibold tracking-[-0.05em] sm:text-6xl">You create it. We bring it to life.</h1>
+          <p class="mt-6 max-w-xl text-lg leading-8 text-white/70">Created artwork with ChatGPT, Gemini, Midjourney, or another AI design tool? Bring your own image to ReasonableNoise and request custom DTF printing on a T-shirt, hoodie, or crewneck sweatshirt.</p>
+          <a href="#garments" class="mt-8 inline-flex rounded-full bg-cyan-300 px-6 py-3 font-bold text-black hover:bg-cyan-200">Choose your garment</a>
+          <p class="mt-4 text-sm text-white/65">Request a quote first. No payment is collected when you submit your artwork.</p>
+        </div>
+        <figure class="overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.05] p-4 sm:p-6">
+          <img src="/print-designs/pandauni-kindness/product-mockup.webp" alt="PandaUni kindness design on a T-shirt, an example of custom apparel artwork" class="aspect-[4/3] w-full rounded-2xl bg-[#eeeee9] object-contain" />
+          <figcaption class="mt-3 text-sm text-white/65">Illustrative apparel design example — your own artwork will be reviewed before printing.</figcaption>
+        </figure>
+      </section>
+      <section id="garments" class="scroll-mt-6 border-t border-white/10 py-12">
+        <h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">Choose what to print on</h2>
+        <p class="mt-3 text-white/65">Garment availability, sizes, colors, print placement, and final pricing are confirmed with your quote.</p>
+        <div class="mt-7 grid gap-4 md:grid-cols-3">
+          {AI_GARMENTS.map((garment) => (
+            <article class="flex flex-col rounded-3xl border border-white/15 bg-white/[0.05] p-6">
+              <h3 class="text-2xl font-semibold">{garment.name}</h3>
+              <p class="mt-3 flex-1 leading-7 text-white/65">{garment.description}</p>
+              <a href={aiQuoteHref(garment.id)} class="mt-6 rounded-full bg-white px-5 py-3 text-center text-sm font-bold text-black hover:bg-cyan-200">Request {garment.name} quote</a>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section class="grid gap-6 border-t border-white/10 py-12 md:grid-cols-2">
+        <div class="rounded-3xl border border-white/10 p-6 sm:p-8">
+          <h2 class="text-3xl font-semibold">From image to print</h2>
+          <ol class="mt-5 list-decimal space-y-4 pl-5 text-white/75">
+            <li>Save the original artwork from your AI design tool.</li>
+            <li>Choose a garment and share quantity, color, sizes and print placement.</li>
+            <li>Attach your artwork through our private quote form, or request a quote without a file.</li>
+            <li>Review availability, print dimensions, fulfillment and pricing with us before paying.</li>
+          </ol>
+        </div>
+        <div class="rounded-3xl border border-white/10 p-6 sm:p-8">
+          <h2 class="text-3xl font-semibold">Prepare your artwork</h2>
+          <ul class="mt-5 list-disc space-y-3 pl-5 text-white/75">
+            <li>Use the highest-resolution original image available. Transparent PNG is preferred for isolated designs.</li>
+            <li>Keep lettering and edges clean; avoid unwanted backgrounds or glows.</li>
+            <li>Choose front, back, left chest or another placement. We confirm dimensions for your artwork and garment.</li>
+            <li>Attach one file up to 15 MB (PNG, JPG, WEBP, PDF, SVG, AI, EPS or PSD). Only submit artwork you have rights to print.</li>
+          </ul>
+        </div>
+      </section>
+      <section class="border-t border-white/10 py-12">
+        <h2 class="text-3xl font-semibold">Frequently asked questions</h2>
+        <div class="mt-6 grid gap-6 md:grid-cols-2">
+          <article><h3 class="font-semibold">Can I print artwork from any AI tool?</h3><p class="mt-2 text-white/65">Yes, you can request printing using an image you have permission to reproduce, regardless of the design tool used. Artwork is reviewed for print suitability.</p></article>
+          <article><h3 class="font-semibold">Can I ship my custom order?</h3><p class="mt-2 text-white/65">Request US shipping or local pickup. We confirm the fulfillment options and cost with your quote.</p></article>
+          <article><h3 class="font-semibold">Do I pay when I upload?</h3><p class="mt-2 text-white/65">No. The form requests a quote, not a paid order. We confirm the artwork, garment and pricing first.</p></article>
+          <article><h3 class="font-semibold">Already have a gang sheet?</h3><p class="mt-2 text-white/65">Use our <a href="/dtf-transfers/" class="text-cyan-300 underline">DTF transfers and gang sheet quote</a> for transfer-only requests.</p></article>
+        </div>
+      </section>
+      <footer class="flex flex-wrap gap-5 border-t border-white/10 py-8 text-sm text-white/60">
+        <a href="/">ReasonableNoise</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+      </footer>
+    </main>
+    <SiteAnalytics />
+  </body>
+</html>
